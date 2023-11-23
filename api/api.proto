@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+message Empty {}
+
+// CustomerService
+message NewCustomerRequest { string name = 1; }
+
+message NewCustomerResponse { int32 customerId = 1; }
+
+message CustomerExistsRequest { int32 customerId = 1; }
+
+message CustomerExistsResponse { bool customerId = 1; }
+
+service CustomerService {
+    rpc AddCustomer(NewCustomerRequest) returns (NewCustomerResponse);
+    rpc CustomerExists(CustomerExistsRequest) returns (CustomerExistsResponse);
+}
+
+//OrderService
+message NewOrder {
+    int32 customerID = 1;
+    map<int32, int32> articlesOrders = 2;
+}
+
+message OrderComplete{
+    int32 orderId = 1;
+}
+
+service OrderService {
+    rpc newOrder(NewOrder) returns (Empty);
+    rpc orderComplete(OrderComplete) returns (Empty);
+    rpc payed(CustomerExistsRequest) returns (CustomerExistsResponse);
+}
+
+//PaymentService
+
+message StornoInvoice{int32 OrderNr = 1;}
+
+message PayRefund{int32 Amount = 1;}
+
+message PayInvoice{int32 InvNr = 1;}
+
+service PaymentService{
+    rpc payInvoice(PayInvoice) returns (Empty);
+    rpc payRefund(PayInvoice) returns (Empty);
+    rpc stornoInvoice(StornoInvoice) returns (Empty);
+}
