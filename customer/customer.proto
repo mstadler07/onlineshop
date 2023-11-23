@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+message NewCustomerRequest { string name = 1; }
+
+message NewCustomerResponse { int32 cusomterId = 1; }
+
+service Customer { rpc AddCustomer(NewCustomerRequest) returns (NewCustomerResponse); }
+
+message CustomerExistsRequest { int32 cusomterId = 1; }
+
+message CustomerExistsResponse { bool cusomterExists = 1; }
+
+service Customer { rpc CustomerExists(CustomerExistsRequest) returns (CustomerExistsResponse); }
