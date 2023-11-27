@@ -3,17 +3,10 @@ syntax = "proto3";
 message Empty {}
 
 // CustomerService
-message NewCustomerRequest { string name = 1; }
-
-message NewCustomerResponse { int32 customerId = 1; }
-
-message CustomerExistsRequest { int32 customerId = 1; }
-
-message CustomerExistsResponse { bool customerId = 1; }
+message CustomerExistsRequest { int32 customerID = 1; }
 
 service CustomerService {
-    rpc AddCustomer(NewCustomerRequest) returns (NewCustomerResponse);
-    rpc CustomerExists(CustomerExistsRequest) returns (CustomerExistsResponse);
+    rpc CustomerExists(CustomerExistsRequest) returns (Empty);
 }
 
 //OrderService
@@ -26,42 +19,53 @@ message OrderComplete{
     int32 orderId = 1;
 }
 
+message CancleInvoice{
+    int32 orderId = 1;
+}
+
+message PayCancled{
+    int32 orderId = 1;
+}
+
+message CancleOrder{
+    int32 orderNr = 1;
+     map<int32, int32> articles = 2;
+}
+
 service OrderService {
     rpc newOrder(NewOrder) returns (Empty);
-    rpc orderComplete(OrderComplete) returns (Empty);
-    rpc payed(CustomerExistsRequest) returns (CustomerExistsResponse);
+    rpc canlceOrder(CancleOrder) returns (Empty);  
+    rpc payRefund(PayCancled) returns (Empty);
+    rpc cancleInvoice(CancleInvoice) returns (Empty);
 }
 
 //PaymentService
-
-message StornoInvoice{int32 OrderNr = 1;}
-
 message PayRefund{
-    int32 Amount = 1;
+    int32 amount = 1;
     int32 customerID = 2;}
 
-message PayInvoice{int32 InvNr = 1;}
+message PayInvoice{int32 invNr = 1;}
 
 service PaymentService{
     rpc payInvoice(PayInvoice) returns (Empty);
     rpc payRefund(PayRefund) returns (Empty);
-    rpc stornoInvoice(StornoInvoice) returns (Empty);
+    rpc cancleInvoice(CanleInvoice) returns (Empty);
 }
 
 //ShipmentService
-
 message RetoureRefund{
-    int32 ArtNr = 1;
+    int32 artNr = 1;
     int32 customerID = 2;
     }
 
 message RetoureReplacement{
-    int32 ArtNr = 1;
+    int32 artNr = 1;
     int32 customerID = 2;
     }
 
 message ShipOrder{
-    int32 OrderNr = 1;
+    int32 orderNr = 1;
+    int32 customerId = 2;
 }
 
 service ShipmentService{
@@ -71,16 +75,10 @@ service ShipmentService{
 }
 
 //StockService
-
 message NewItems {
      map<int32, int32> newItems;
 }
 
-message StornoOrder {
-    int32 OrderNr = 1;
-}
-
 service StockService{
     rpc newItems(NewItems) returns (Empty);
-    rpc stornoOrder(StornoOrder) return (Empty);
 }
