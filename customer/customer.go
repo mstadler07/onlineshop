@@ -8,15 +8,16 @@ import (
 	"net"
 	"time"
 
+	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
+
 	"github.com/go-redis/redis/v8"
 	"github.com/nats-io/nats.go"
-	"gitlab.lrz.de/vss/semester/ob-23ws/blatt-2/blatt2-grp23/api"
 	"google.golang.org/grpc"
 )
 
 type server struct {
 	nats *nats.Conn
-	api.UnimplementedGreeterServer
+	api.UnimplementedCustomerServiceServer
 }
 
 func (s *server) SayHello(ctx context.Context, req *api.HelloRequest) (*api.HelloReply, error) {
@@ -66,7 +67,7 @@ func main() {
 	}
 	defer nc.Close()
 
-	api.RegisterGreeterServer(s, &server{nats: nc})
+	api.RegisterCustomerServiceServer(s, &server{nats: nc})
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)

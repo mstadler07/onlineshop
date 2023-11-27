@@ -7,8 +7,10 @@ import (
 	"log"
 	"time"
 
+	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
+
 	"github.com/go-redis/redis/v8"
-	"gitlab.lrz.de/vss/semester/ob-23ws/ob-23ws/Code/microservices/api"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -34,7 +36,7 @@ func main() {
 		}
 		defer conn.Close()
 
-		c := api.NewGreeterClient(conn)
+		c := api.NewCustomerServiceClient(conn)
 
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
