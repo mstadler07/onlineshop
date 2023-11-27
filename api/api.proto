@@ -36,12 +36,51 @@ service OrderService {
 
 message StornoInvoice{int32 OrderNr = 1;}
 
-message PayRefund{int32 Amount = 1;}
+message PayRefund{
+    int32 Amount = 1;
+    int32 customerID = 2;}
 
 message PayInvoice{int32 InvNr = 1;}
 
 service PaymentService{
     rpc payInvoice(PayInvoice) returns (Empty);
-    rpc payRefund(PayInvoice) returns (Empty);
+    rpc payRefund(PayRefund) returns (Empty);
     rpc stornoInvoice(StornoInvoice) returns (Empty);
+}
+
+//ShipmentService
+
+message RetoureRefund{
+    int32 ArtNr = 1;
+    int32 customerID = 2;
+    }
+
+message RetoureReplacement{
+    int32 ArtNr = 1;
+    int32 customerID = 2;
+    }
+
+message ShipOrder{
+    int32 OrderNr = 1;
+}
+
+service ShipmentService{
+    rpc retoureRefund(RetoureRefund) returns (Empty);
+    rpc retoureReplacement(RetoureReplacement) returns (Empty);
+    rpc shipOrder(ShipOrder) returns (Empty);
+}
+
+//StockService
+
+message NewItems {
+     map<int32, int32> newItems;
+}
+
+message StornoOrder {
+    int32 OrderNr = 1;
+}
+
+service StockService{
+    rpc newItems(NewItems) returns (Empty);
+    rpc stornoOrder(StornoOrder) return (Empty);
 }
