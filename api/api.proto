@@ -34,7 +34,7 @@ message CancleOrder{
 
 service OrderService {
     rpc newOrder(NewOrder) returns (Empty);
-    rpc canlceOrder(CancleOrder) returns (Empty);  
+    rpc canlceOrder(CancleOrder) returns (Empty);
     rpc payRefund(PayCancled) returns (Empty);
     rpc cancleInvoice(CancleInvoice) returns (Empty);
 }
@@ -49,7 +49,7 @@ message PayInvoice{int32 invNr = 1;}
 service PaymentService{
     rpc payInvoice(PayInvoice) returns (Empty);
     rpc payRefund(PayRefund) returns (Empty);
-    rpc cancleInvoice(CanleInvoice) returns (Empty);
+    rpc cancleInvoice(CancleInvoice) returns (Empty);
 }
 
 //ShipmentService
@@ -76,11 +76,11 @@ service ShipmentService{
 
 //StockService
 message NewItems {
-     map<int32, int32> newItems;
+     map<int32, int32> newItems = 1;
 }
 
 
-//SupplierService 
+//SupplierService
     service SupplierService{
     rpc newItems(NewItems) returns (Empty);
 }
