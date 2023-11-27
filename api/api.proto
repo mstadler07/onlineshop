@@ -79,6 +79,8 @@ message NewItems {
      map<int32, int32> newItems;
 }
 
-service StockService{
+
+//SupplierService 
+    service SupplierService{
     rpc newItems(NewItems) returns (Empty);
 }
