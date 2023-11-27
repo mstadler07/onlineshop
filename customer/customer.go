@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-redis/redis/v8"
 	"github.com/nats-io/nats.go"
-	"gitlab.lrz.de/vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
+	"gitlab.lrz.de/vss/semester/ob-23ws/blatt-2/blatt2-grp23/api"
 	"google.golang.org/grpc"
 )
 
@@ -73,4 +73,3 @@ func main() {
 	}
 
 }
-
