@@ -19,10 +19,8 @@ type OrderInfo struct {
 	OrderList map[int32]int32
 }
 
-type OrderNr int32
-
 type Orders struct {
-	OrderStatus  []map[OrderNr]OrderInfo
+	OrderStatus  []map[int32]OrderInfo
 	CancelStatus []int32
 }
 
@@ -67,10 +65,12 @@ func main() {
 
 func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrder) {
 	existingOrders := orders.OrderStatus
-	lastOrderNr := 1
+	lastOrderNr := int32(1)
 	if len(existingOrders) >= 1 {
 		last := existingOrders[len(existingOrders)-1]
-		index = last
+		for orderNr := range last {
+			lastOrderNr = orderNr
+		}
 
 	}
 
