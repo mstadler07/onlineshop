@@ -22,7 +22,7 @@ type OrderInfo struct {
 type OrderNr int32
 
 type Orders struct {
-	OrderStatus  []map[OrderNr]OrderInfo
+	OrderStatus  map[OrderNr]OrderInfo
 	CancelStatus []int32
 }
 
