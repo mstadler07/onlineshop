@@ -12,13 +12,13 @@ func main() {
 	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
 
-	nc, err := nats.Connect(*flagNATS)
+	natsConnection, err := nats.Connect(*flagNATS)
 	if err != nil {
 		log.Fatal("cannot connect to nats")
 	}
-	defer nc.Close()
+	defer natsConnection.Close()
 
-	subscription, err := nc.Subscribe("log.*", func(msg *nats.Msg) {
+	subscription, err := natsConnection.Subscribe("log.*", func(msg *nats.Msg) {
 		fmt.Printf("got message subject: %s\ndata: %s\n", msg.Subject, string(msg.Data))
 	})
 	if err != nil {

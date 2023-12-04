@@ -21,9 +21,9 @@ func main() {
 		Addr:     *flagRedis,
 		Password: "",
 	})
-
-	for {
-		address, err := redisDb.Get(context.TODO(), "service:greeter").Result()
+	loops := 4
+	for i := 0; i < loops; i++ {
+		address, err := redisDb.Get(context.TODO(), "service:customer").Result()
 		if err != nil {
 			log.Fatalf("error while trying to get the result %v", err)
 		}
@@ -34,20 +34,20 @@ func main() {
 		}
 		defer clientConn.Close()
 
-		client := api.NewGreeterClient(clientConn)
+		client := api.NewCustomerServiceClient(clientConn)
 
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 		defer cancel()
-		r, err := client.SayHello(ctx, &api.HelloRequest{
-			Name: "Olli",
+		response, err := client.CustomerExists(ctx, &api.CustomerExistsRequest{
+			CustomerID: 3,
 		})
 		if err != nil {
 			log.Fatalf("could not greet: %v", err)
 		}
-		log.Printf("Greeting: %s", r.GetMessage())
+		log.Printf("CustomerID: %d", response.CustomerID)
 
 		fmt.Print("sleeping...")
-		time.Sleep(5 * time.Second)
+		time.Sleep(3 * time.Second)
 		fmt.Println("awake")
 	}
 }

@@ -18,7 +18,7 @@ const _ = grpc.SupportPackageIsVersion7
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CustomerServiceClient interface {
-	CustomerExists(ctx context.Context, in *CustomerExistsRequest, opts ...grpc.CallOption) (*Empty, error)
+	CustomerExists(ctx context.Context, in *CustomerExistsRequest, opts ...grpc.CallOption) (*CustomerExistsResponse, error)
 }
 
 type customerServiceClient struct {
@@ -29,8 +29,8 @@ func NewCustomerServiceClient(cc grpc.ClientConnInterface) CustomerServiceClient
 	return &customerServiceClient{cc}
 }
 
-func (c *customerServiceClient) CustomerExists(ctx context.Context, in *CustomerExistsRequest, opts ...grpc.CallOption) (*Empty, error) {
-	out := new(Empty)
+func (c *customerServiceClient) CustomerExists(ctx context.Context, in *CustomerExistsRequest, opts ...grpc.CallOption) (*CustomerExistsResponse, error) {
+	out := new(CustomerExistsResponse)
 	err := c.cc.Invoke(ctx, "/api.CustomerService/CustomerExists", in, out, opts...)
 	if err != nil {
 		return nil, err
@@ -42,7 +42,7 @@ func (c *customerServiceClient) CustomerExists(ctx context.Context, in *Customer
 // All implementations must embed UnimplementedCustomerServiceServer
 // for forward compatibility
 type CustomerServiceServer interface {
-	CustomerExists(context.Context, *CustomerExistsRequest) (*Empty, error)
+	CustomerExists(context.Context, *CustomerExistsRequest) (*CustomerExistsResponse, error)
 	mustEmbedUnimplementedCustomerServiceServer()
 }
 
@@ -50,7 +50,7 @@ type CustomerServiceServer interface {
 type UnimplementedCustomerServiceServer struct {
 }
 
-func (UnimplementedCustomerServiceServer) CustomerExists(context.Context, *CustomerExistsRequest) (*Empty, error) {
+func (UnimplementedCustomerServiceServer) CustomerExists(context.Context, *CustomerExistsRequest) (*CustomerExistsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CustomerExists not implemented")
 }
 func (UnimplementedCustomerServiceServer) mustEmbedUnimplementedCustomerServiceServer() {}

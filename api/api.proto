@@ -8,8 +8,10 @@ message Empty {}
 // CustomerService
 message CustomerExistsRequest { int32 customerID = 1; }
 
+message CustomerExistsResponse { int32 customerID = 1; }
+
 service CustomerService {
-    rpc CustomerExists(CustomerExistsRequest) returns (Empty);
+    rpc CustomerExists(CustomerExistsRequest) returns (CustomerExistsResponse);
 }
 
 //OrderService
