@@ -70,6 +70,7 @@ func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrder) {
 	lastOrderNr := 1
 	if len(existingOrders) >= 1 {
 		last := existingOrders[len(existingOrders)-1]
+		index = last
 
 	}
 
