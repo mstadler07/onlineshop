@@ -31,7 +31,7 @@ func NewCustomerServiceClient(cc grpc.ClientConnInterface) CustomerServiceClient
 
 func (c *customerServiceClient) CustomerExists(ctx context.Context, in *CustomerExistsRequest, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/CustomerService/CustomerExists", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.CustomerService/CustomerExists", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func _CustomerService_CustomerExists_Handler(srv interface{}, ctx context.Contex
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/CustomerService/CustomerExists",
+		FullMethod: "/api.CustomerService/CustomerExists",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CustomerServiceServer).CustomerExists(ctx, req.(*CustomerExistsRequest))
@@ -88,7 +88,7 @@ func _CustomerService_CustomerExists_Handler(srv interface{}, ctx context.Contex
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var CustomerService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "CustomerService",
+	ServiceName: "api.CustomerService",
 	HandlerType: (*CustomerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -120,7 +120,7 @@ func NewOrderServiceClient(cc grpc.ClientConnInterface) OrderServiceClient {
 
 func (c *orderServiceClient) NewOrder(ctx context.Context, in *NewOrder, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/OrderService/newOrder", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.OrderService/newOrder", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (c *orderServiceClient) NewOrder(ctx context.Context, in *NewOrder, opts ..
 
 func (c *orderServiceClient) CanlceOrder(ctx context.Context, in *CancleOrder, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/OrderService/canlceOrder", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.OrderService/canlceOrder", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (c *orderServiceClient) CanlceOrder(ctx context.Context, in *CancleOrder, o
 
 func (c *orderServiceClient) PayRefund(ctx context.Context, in *PayCancled, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/OrderService/payRefund", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.OrderService/payRefund", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (c *orderServiceClient) PayRefund(ctx context.Context, in *PayCancled, opts
 
 func (c *orderServiceClient) CancleInvoice(ctx context.Context, in *CancleInvoice, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/OrderService/cancleInvoice", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.OrderService/cancleInvoice", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +204,7 @@ func _OrderService_NewOrder_Handler(srv interface{}, ctx context.Context, dec fu
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/OrderService/newOrder",
+		FullMethod: "/api.OrderService/newOrder",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(OrderServiceServer).NewOrder(ctx, req.(*NewOrder))
@@ -222,7 +222,7 @@ func _OrderService_CanlceOrder_Handler(srv interface{}, ctx context.Context, dec
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/OrderService/canlceOrder",
+		FullMethod: "/api.OrderService/canlceOrder",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(OrderServiceServer).CanlceOrder(ctx, req.(*CancleOrder))
@@ -240,7 +240,7 @@ func _OrderService_PayRefund_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/OrderService/payRefund",
+		FullMethod: "/api.OrderService/payRefund",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(OrderServiceServer).PayRefund(ctx, req.(*PayCancled))
@@ -258,7 +258,7 @@ func _OrderService_CancleInvoice_Handler(srv interface{}, ctx context.Context, d
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/OrderService/cancleInvoice",
+		FullMethod: "/api.OrderService/cancleInvoice",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(OrderServiceServer).CancleInvoice(ctx, req.(*CancleInvoice))
@@ -270,7 +270,7 @@ func _OrderService_CancleInvoice_Handler(srv interface{}, ctx context.Context, d
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var OrderService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "OrderService",
+	ServiceName: "api.OrderService",
 	HandlerType: (*OrderServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -313,7 +313,7 @@ func NewPaymentServiceClient(cc grpc.ClientConnInterface) PaymentServiceClient {
 
 func (c *paymentServiceClient) PayInvoice(ctx context.Context, in *PayInvoice, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/PaymentService/payInvoice", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.PaymentService/payInvoice", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -322,7 +322,7 @@ func (c *paymentServiceClient) PayInvoice(ctx context.Context, in *PayInvoice, o
 
 func (c *paymentServiceClient) PayRefund(ctx context.Context, in *PayRefund, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/PaymentService/payRefund", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.PaymentService/payRefund", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +331,7 @@ func (c *paymentServiceClient) PayRefund(ctx context.Context, in *PayRefund, opt
 
 func (c *paymentServiceClient) CancleInvoice(ctx context.Context, in *CancleInvoice, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/PaymentService/cancleInvoice", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.PaymentService/cancleInvoice", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +384,7 @@ func _PaymentService_PayInvoice_Handler(srv interface{}, ctx context.Context, de
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/PaymentService/payInvoice",
+		FullMethod: "/api.PaymentService/payInvoice",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PaymentServiceServer).PayInvoice(ctx, req.(*PayInvoice))
@@ -402,7 +402,7 @@ func _PaymentService_PayRefund_Handler(srv interface{}, ctx context.Context, dec
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/PaymentService/payRefund",
+		FullMethod: "/api.PaymentService/payRefund",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PaymentServiceServer).PayRefund(ctx, req.(*PayRefund))
@@ -420,7 +420,7 @@ func _PaymentService_CancleInvoice_Handler(srv interface{}, ctx context.Context,
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/PaymentService/cancleInvoice",
+		FullMethod: "/api.PaymentService/cancleInvoice",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(PaymentServiceServer).CancleInvoice(ctx, req.(*CancleInvoice))
@@ -432,7 +432,7 @@ func _PaymentService_CancleInvoice_Handler(srv interface{}, ctx context.Context,
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var PaymentService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "PaymentService",
+	ServiceName: "api.PaymentService",
 	HandlerType: (*PaymentServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -471,7 +471,7 @@ func NewShipmentServiceClient(cc grpc.ClientConnInterface) ShipmentServiceClient
 
 func (c *shipmentServiceClient) RetoureRefund(ctx context.Context, in *RetoureRefund, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/ShipmentService/retoureRefund", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.ShipmentService/retoureRefund", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -480,7 +480,7 @@ func (c *shipmentServiceClient) RetoureRefund(ctx context.Context, in *RetoureRe
 
 func (c *shipmentServiceClient) RetoureReplacement(ctx context.Context, in *RetoureReplacement, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/ShipmentService/retoureReplacement", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.ShipmentService/retoureReplacement", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -489,7 +489,7 @@ func (c *shipmentServiceClient) RetoureReplacement(ctx context.Context, in *Reto
 
 func (c *shipmentServiceClient) ShipOrder(ctx context.Context, in *ShipOrder, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/ShipmentService/shipOrder", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.ShipmentService/shipOrder", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -542,7 +542,7 @@ func _ShipmentService_RetoureRefund_Handler(srv interface{}, ctx context.Context
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/ShipmentService/retoureRefund",
+		FullMethod: "/api.ShipmentService/retoureRefund",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ShipmentServiceServer).RetoureRefund(ctx, req.(*RetoureRefund))
@@ -560,7 +560,7 @@ func _ShipmentService_RetoureReplacement_Handler(srv interface{}, ctx context.Co
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/ShipmentService/retoureReplacement",
+		FullMethod: "/api.ShipmentService/retoureReplacement",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ShipmentServiceServer).RetoureReplacement(ctx, req.(*RetoureReplacement))
@@ -578,7 +578,7 @@ func _ShipmentService_ShipOrder_Handler(srv interface{}, ctx context.Context, de
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/ShipmentService/shipOrder",
+		FullMethod: "/api.ShipmentService/shipOrder",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ShipmentServiceServer).ShipOrder(ctx, req.(*ShipOrder))
@@ -590,7 +590,7 @@ func _ShipmentService_ShipOrder_Handler(srv interface{}, ctx context.Context, de
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var ShipmentService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "ShipmentService",
+	ServiceName: "api.ShipmentService",
 	HandlerType: (*ShipmentServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -627,7 +627,7 @@ func NewSupplierServiceClient(cc grpc.ClientConnInterface) SupplierServiceClient
 
 func (c *supplierServiceClient) NewItems(ctx context.Context, in *NewItems, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/SupplierService/newItems", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.SupplierService/newItems", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -672,7 +672,7 @@ func _SupplierService_NewItems_Handler(srv interface{}, ctx context.Context, dec
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/SupplierService/newItems",
+		FullMethod: "/api.SupplierService/newItems",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SupplierServiceServer).NewItems(ctx, req.(*NewItems))
@@ -684,12 +684,98 @@ func _SupplierService_NewItems_Handler(srv interface{}, ctx context.Context, dec
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var SupplierService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "SupplierService",
+	ServiceName: "api.SupplierService",
 	HandlerType: (*SupplierServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "newItems",
 			Handler:    _SupplierService_NewItems_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "api/api.proto",
+}
+
+// GreeterClient is the client API for Greeter service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type GreeterClient interface {
+	SayHello(ctx context.Context, in *HelloRequest, opts ...grpc.CallOption) (*HelloReply, error)
+}
+
+type greeterClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewGreeterClient(cc grpc.ClientConnInterface) GreeterClient {
+	return &greeterClient{cc}
+}
+
+func (c *greeterClient) SayHello(ctx context.Context, in *HelloRequest, opts ...grpc.CallOption) (*HelloReply, error) {
+	out := new(HelloReply)
+	err := c.cc.Invoke(ctx, "/api.Greeter/SayHello", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GreeterServer is the server API for Greeter service.
+// All implementations must embed UnimplementedGreeterServer
+// for forward compatibility
+type GreeterServer interface {
+	SayHello(context.Context, *HelloRequest) (*HelloReply, error)
+	mustEmbedUnimplementedGreeterServer()
+}
+
+// UnimplementedGreeterServer must be embedded to have forward compatible implementations.
+type UnimplementedGreeterServer struct {
+}
+
+func (UnimplementedGreeterServer) SayHello(context.Context, *HelloRequest) (*HelloReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SayHello not implemented")
+}
+func (UnimplementedGreeterServer) mustEmbedUnimplementedGreeterServer() {}
+
+// UnsafeGreeterServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to GreeterServer will
+// result in compilation errors.
+type UnsafeGreeterServer interface {
+	mustEmbedUnimplementedGreeterServer()
+}
+
+func RegisterGreeterServer(s grpc.ServiceRegistrar, srv GreeterServer) {
+	s.RegisterService(&Greeter_ServiceDesc, srv)
+}
+
+func _Greeter_SayHello_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HelloRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GreeterServer).SayHello(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/api.Greeter/SayHello",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GreeterServer).SayHello(ctx, req.(*HelloRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Greeter_ServiceDesc is the grpc.ServiceDesc for Greeter service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Greeter_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "api.Greeter",
+	HandlerType: (*GreeterServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "SayHello",
+			Handler:    _Greeter_SayHello_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

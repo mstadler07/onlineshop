@@ -4,30 +4,29 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"github.com/go-redis/redis/v8"
+	"github.com/nats-io/nats.go"
 	"log"
 	"net"
 	"time"
 
-	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
-
-	"github.com/go-redis/redis/v8"
-	"github.com/nats-io/nats.go"
 	"google.golang.org/grpc"
+	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
 )
 
 type server struct {
 	nats *nats.Conn
-	api.UnimplementedCustomerServiceServer
+	api.UnimplementedGreeterServer
 }
 
-func (s *server) SayHello(ctx context.Context, req *api.HelloRequest) (*api.HelloReply, error) {
-	err := s.nats.Publish("log.greeter", []byte(fmt.Sprintf("got message from %s", req.GetName())))
+func (s *server) SayHello(ctx context.Context, request *api.HelloRequest) (*api.HelloReply, error) {
+	err := s.nats.Publish("log.greeter", []byte(fmt.Sprintf("got message from %s", request.GetName())))
 	if err != nil {
 		log.Print("cannot publish event")
 	}
 
 	return &api.HelloReply{
-		Message: fmt.Sprintf("Hello %s!", req.GetName()),
+		Message: fmt.Sprintf("Hello %s!", request.GetName()),
 	}, nil
 }
 
@@ -67,7 +66,7 @@ func main() {
 	}
 	defer nc.Close()
 
-	api.RegisterCustomerServiceServer(s, &server{nats: nc})
+	api.RegisterGreeterServer(s, &server{nats: nc})
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)
