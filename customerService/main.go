@@ -55,7 +55,7 @@ func main() {
 	flagHost := flag.String("host", "127.0.0.1", "address of customer service")
 	flagPort := flag.String("port", "50056", "port of customer service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
-	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
+	//flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
 
 	address := fmt.Sprintf("%s:%s", *flagHost, *flagPort)
@@ -81,13 +81,13 @@ func main() {
 		}
 	}()
 
-	nc, err := nats.Connect(*flagNATS)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer nc.Close()
-
-	api.RegisterCustomerServiceServer(s, &server{nats: nc})
+	//natsConnection, err := nats.Connect(*flagNATS)
+	//if err != nil {
+	//	log.Fatal(err)
+	//}
+	//defer natsConnection.Close()
+	//
+	//api.RegisterCustomerServiceServer(s, &server{nats: natsConnection})
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)

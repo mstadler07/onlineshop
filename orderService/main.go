@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/go-redis/redis/v8"
 	"log"
+	"net"
 	"time"
 
 	"google.golang.org/grpc"
@@ -16,6 +17,7 @@ import (
 type OrderInfo struct {
 	Complete  bool
 	Payed     bool
+	CID       int32
 	OrderList map[int32]int32
 }
 
@@ -24,46 +26,9 @@ type Orders struct {
 	CancelStatus []int32
 }
 
-func main() {
-	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
-	flag.Parse()
-
-	redisDb := redis.NewClient(&redis.Options{
-		Addr:     *flagRedis,
-		Password: "",
-	})
-	loops := 4
-	for i := 0; i < loops; i++ {
-		address, err := redisDb.Get(context.TODO(), "service:customer").Result()
-		if err != nil {
-			log.Fatalf("error while trying to get the result %v", err)
-		}
-
-		clientConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
-		if err != nil {
-			log.Fatalf("did not connect: %v", err)
-		}
-		defer clientConn.Close()
-
-		client := api.NewCustomerServiceClient(clientConn)
-
-		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
-		defer cancel()
-		response, err := client.CustomerExists(ctx, &api.CustomerExistsRequest{
-			CustomerID: 3,
-		})
-		if err != nil {
-			log.Fatalf("could not greet: %v", err)
-		}
-		log.Printf("CustomerID: %d", response.CustomerID)
-
-		fmt.Print("sleeping...")
-		time.Sleep(3 * time.Second)
-		fmt.Println("awake")
-	}
-}
-
 func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrder) {
+	customerId := getCID(request.CustomerID)
+
 	existingOrders := orders.OrderStatus
 	lastOrderNr := int32(1)
 	if len(existingOrders) >= 1 {
@@ -71,7 +36,99 @@ func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrder) {
 		for orderNr := range last {
 			lastOrderNr = orderNr
 		}
-
 	}
 
+	// add order to orders
+	newOrderNr := lastOrderNr + 1
+	newOrderInfo := OrderInfo{
+		Complete:  false,
+		Payed:     false,
+		CID:       customerId,
+		OrderList: request.ArticlesOrders,
+	}
+	newOrderMap := make(map[int32]OrderInfo)
+	newOrderMap[newOrderNr] = newOrderInfo
+	orders.OrderStatus = append(orders.OrderStatus, newOrderMap)
+}
+
+func getCID(customerId int32) int32 {
+	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
+	flag.Parse()
+
+	redisDb := redis.NewClient(&redis.Options{
+		Addr:     *flagRedis,
+		Password: "",
+	})
+	address, err := redisDb.Get(context.TODO(), "service:customer").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+
+	clientConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer clientConn.Close()
+
+	client := api.NewCustomerServiceClient(clientConn)
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := client.CustomerExists(ctx, &api.CustomerExistsRequest{
+		CustomerID: customerId,
+	})
+	if err != nil {
+		log.Fatalf("could not greet: %v", err)
+	}
+
+	log.Printf("CustomerID: %d", response.CustomerID)
+
+	//fmt.Print("sleeping...")
+	//time.Sleep(3 * time.Second)
+	//fmt.Println("awake")
+
+	return response.CustomerID
+}
+
+func main() {
+	flagHost := flag.String("host", "127.0.0.1", "address of order service")
+	flagPort := flag.String("port", "50057", "port of order service")
+	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
+	//flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
+	flag.Parse()
+
+	address := fmt.Sprintf("%s:%s", *flagHost, *flagPort)
+
+	fmt.Printf("address = %s\n", address)
+
+	lis, err := net.Listen("tcp", address)
+	if err != nil {
+		log.Fatalf("failed to listen: %v", err)
+	}
+
+	s := grpc.NewServer()
+
+	rdb := redis.NewClient(&redis.Options{
+		Addr:     *flagRedis,
+		Password: "",
+	})
+
+	go func() {
+		for {
+			rdb.Set(context.TODO(), "service:order", address, 13*time.Second)
+			time.Sleep(10 * time.Second)
+		}
+	}()
+
+	//natsConnection, err := nats.Connect(*flagNATS)
+	//if err != nil {
+	//	log.Fatal(err)
+	//}
+	//defer natsConnection.Close()
+	//
+	//api.RegisterOrderServiceServer(s, &server{nats: natsConnection})
+
+	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
+		log.Fatalf("failed to serve: %v", err)
+	}
 }
