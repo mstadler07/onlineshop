@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/go-redis/redis/v8"
+	"github.com/nats-io/nats.go"
 	"log"
 	"net"
 	"time"
@@ -14,19 +15,22 @@ import (
 	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
 )
 
-type OrderInfo struct {
+type orderInfo struct {
 	Complete  bool
 	Payed     bool
 	CID       int32
 	OrderList map[int32]int32
 }
 
-type Orders struct {
-	OrderStatus  []map[int32]OrderInfo
+type orders struct {
+	OrderStatus  []map[int32]orderInfo
 	CancelStatus []int32
+	nats         *nats.Conn
+	rdb          flag.Flag
+	api.UnimplementedOrderServiceServer
 }
 
-func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrderRequest) (*api.Empty, error) {
+func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest) (*api.Empty, error) {
 	customerId := getCID(request.CustomerID)
 
 	existingOrders := orders.OrderStatus
@@ -40,20 +44,20 @@ func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 
 	// add order to orders
 	newOrderNr := lastOrderNr + 1
-	newOrderInfo := OrderInfo{
+	newOrderInfo := orderInfo{
 		Complete:  false,
 		Payed:     false,
 		CID:       customerId,
 		OrderList: request.ArticlesOrders,
 	}
-	newOrderMap := make(map[int32]OrderInfo)
+	newOrderMap := make(map[int32]orderInfo)
 	newOrderMap[newOrderNr] = newOrderInfo
 	orders.OrderStatus = append(orders.OrderStatus, newOrderMap)
 	return &api.Empty{}, nil
 }
 
 func getCID(customerId int32) int32 {
-	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
+	//flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flag.Parse()
 
 	redisDb := redis.NewClient(&redis.Options{
@@ -95,7 +99,7 @@ func main() {
 	flagHost := flag.String("host", "127.0.0.1", "address of order service")
 	flagPort := flag.String("port", "50057", "port of order service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
-	//flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
+	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
 
 	address := fmt.Sprintf("%s:%s", *flagHost, *flagPort)
@@ -123,13 +127,13 @@ func main() {
 		}
 	}()
 
-	//natsConnection, err := nats.Connect(*flagNATS)
-	//if err != nil {
-	//	log.Fatal(err)
-	//}
-	//defer natsConnection.Close()
-	//
-	//api.RegisterOrderServiceServer(s, &server{nats: natsConnection})
+	natsConnection, err := nats.Connect(*flagNATS)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer natsConnection.Close()
+
+	api.RegisterOrderServiceServer(s, &orders{nats: natsConnection})
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)
