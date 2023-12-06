@@ -36,13 +36,13 @@ func main() {
 
 		client := api.NewOrderServiceClient(clientConn)
 
-		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
 
 		einkaufszettel := make(map[int32]int32)
 		einkaufszettel[1] = 1
 
-		_, err = client.NewOrder(ctx, &api.NewOrder{
+		_, err = client.NewOrder(ctx, &api.NewOrderRequest{
 			CustomerID:     1,
 			ArticlesOrders: einkaufszettel,
 		})

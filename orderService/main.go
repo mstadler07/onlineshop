@@ -26,7 +26,7 @@ type Orders struct {
 	CancelStatus []int32
 }
 
-func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrder) {
+func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrderRequest) (*api.Empty, error) {
 	customerId := getCID(request.CustomerID)
 
 	existingOrders := orders.OrderStatus
@@ -49,6 +49,7 @@ func (orders *Orders) NewOrder(ctx context.Context, request *api.NewOrder) {
 	newOrderMap := make(map[int32]OrderInfo)
 	newOrderMap[newOrderNr] = newOrderInfo
 	orders.OrderStatus = append(orders.OrderStatus, newOrderMap)
+	return &api.Empty{}, nil
 }
 
 func getCID(customerId int32) int32 {
@@ -59,7 +60,7 @@ func getCID(customerId int32) int32 {
 		Addr:     *flagRedis,
 		Password: "",
 	})
-	address, err := redisDb.Get(context.TODO(), "service:customer").Result()
+	address, err := redisDb.Get(context.TODO(), "service:order").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)
 	}
@@ -115,8 +116,10 @@ func main() {
 
 	go func() {
 		for {
-			rdb.Set(context.TODO(), "service:order", address, 13*time.Second)
+			serviceName := "service:order"
+			rdb.Set(context.TODO(), serviceName, address, 13*time.Second)
 			time.Sleep(10 * time.Second)
+			fmt.Printf("neu registriert %s \n", serviceName)
 		}
 	}()
 

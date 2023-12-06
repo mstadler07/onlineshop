@@ -15,33 +15,33 @@ service CustomerService {
 }
 
 //OrderService
-message NewOrder {
+message NewOrderRequest {
     int32 customerID = 1;
     map<int32, int32> articlesOrders = 2;
 }
 
-message OrderComplete{
+message OrderCompleteRequest{
     int32 orderId = 1;
 }
 
-message CancleInvoice{
+message CancleInvoiceRequest{
     int32 orderId = 1;
 }
 
-message PayCancled{
+message PayCancledRequest{
     int32 orderId = 1;
 }
 
-message CancleOrder{
+message CancleOrderRequest{
     int32 orderNr = 1;
      map<int32, int32> articles = 2;
 }
 
 service OrderService {
-    rpc newOrder(NewOrder) returns (Empty);
-    rpc canlceOrder(CancleOrder) returns (Empty);
-    rpc payRefund(PayCancled) returns (Empty);
-    rpc cancleInvoice(CancleInvoice) returns (Empty);
+    rpc NewOrder(NewOrderRequest) returns (Empty);
+    rpc CanlceOrder(CancleOrderRequest) returns (Empty);
+    rpc PayRefund(PayCancledRequest) returns (Empty);
+    rpc CancleInvoice(CancleInvoiceRequest) returns (Empty);
 }
 
 //PaymentService
@@ -54,7 +54,7 @@ message PayInvoice{int32 invNr = 1;}
 service PaymentService{
     rpc payInvoice(PayInvoice) returns (Empty);
     rpc payRefund(PayRefund) returns (Empty);
-    rpc cancleInvoice(CancleInvoice) returns (Empty);
+    rpc cancleInvoice(CancleInvoiceRequest) returns (Empty);
 }
 
 //ShipmentService
