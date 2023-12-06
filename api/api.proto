@@ -45,38 +45,44 @@ service OrderService {
 }
 
 //PaymentService
-message PayRefund{
+message NewInvoiceRequest{
+    int32 orderNr = 1;
+    map<int32, int32> articles = 2;
+}
+
+message PayRefundRequest{
     int32 amount = 1;
     int32 customerID = 2;}
 
-message PayInvoice{int32 invNr = 1;}
+message PayInvoiceRequest{int32 invNr = 1;}
 
 service PaymentService{
-    rpc payInvoice(PayInvoice) returns (Empty);
-    rpc payRefund(PayRefund) returns (Empty);
-    rpc cancleInvoice(CancleInvoiceRequest) returns (Empty);
+    rpc NewInvoice(NewInvoiceRequest) returns (Empty);
+    rpc PayInvoice(PayInvoiceRequest) returns (Empty);
+    rpc PayRefund(PayRefundRequest) returns (Empty);
+    rpc CancelInvoice(CancleInvoiceRequest) returns (Empty);
 }
 
 //ShipmentService
-message RetoureRefund{
+message RetoureRefundRequest{
     int32 artNr = 1;
     int32 customerID = 2;
     }
 
-message RetoureReplacement{
+message RetoureReplacementRequest{
     int32 artNr = 1;
     int32 customerID = 2;
     }
 
-message ShipOrder{
+message ShipOrderRequest{
     int32 orderNr = 1;
     int32 customerId = 2;
 }
 
 service ShipmentService{
-    rpc retoureRefund(RetoureRefund) returns (Empty);
-    rpc retoureReplacement(RetoureReplacement) returns (Empty);
-    rpc shipOrder(ShipOrder) returns (Empty);
+    rpc RetoureRefund(RetoureRefundRequest) returns (Empty);
+    rpc RetoureReplacement(RetoureReplacementRequest) returns (Empty);
+    rpc ShipOrder(ShipOrderRequest) returns (Empty);
 }
 
 //StockService

@@ -77,9 +77,9 @@ func main() {
 	go func() {
 		for {
 			serviceName := "service:customer"
-			rdb.Set(context.TODO(), serviceName, address, 13*time.Second)
+			rdb.Set(context.TODO(), serviceName, address, 15*time.Second)
 			time.Sleep(10 * time.Second)
-			fmt.Printf("neu registriert %s \n", serviceName)
+			//fmt.Printf("neu registriert %s \n", serviceName)
 		}
 	}()
 

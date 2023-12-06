@@ -14,25 +14,47 @@ import (
 	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
 )
 
-type server struct {
-	nats *nats.Conn
-	api.UnimplementedGreeterServer
+var prices = []int32{10, 20, 30}
+
+type invoices struct {
+	pendingInvoices map[int32]int32
+	nats            *nats.Conn
+	api.UnimplementedPaymentServiceServer
 }
 
-func (s *server) SayHello(ctx context.Context, request *api.HelloRequest) (*api.HelloReply, error) {
-	err := s.nats.Publish("log.greeter", []byte(fmt.Sprintf("got message from %s", request.GetName())))
-	if err != nil {
-		log.Print("cannot publish event")
+func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequest) (*api.Empty, error) {
+	toDelete := request.GetInvNr()
+
+	if _, exists := inv.pendingInvoices[toDelete]; exists {
+		delete(inv.pendingInvoices, toDelete)
+		fmt.Printf("invoice %d was cancled in Payment Service\n", toDelete)
+	} else {
+		fmt.Printf("Payment Service could not find invoice no. %d", toDelete)
+	}
+	return &api.Empty{}, nil
+}
+
+func (inv *invoices) NewInvoice(ctx context.Context, request *api.NewInvoiceRequest) (*api.Empty, error) {
+	sum := int32(0)
+	for article, quantity := range request.Articles {
+		sum += quantity * prices[article]
 	}
 
-	return &api.HelloReply{
-		Message: fmt.Sprintf("Hello %s!", request.GetName()),
-	}, nil
+	if inv.pendingInvoices == nil {
+		pendingInvoices := make(map[int32]int32)
+		inv.pendingInvoices = pendingInvoices
+	}
+
+	inv.pendingInvoices[request.OrderNr] = sum
+
+	fmt.Printf("invoices: %v\n", inv.pendingInvoices)
+
+	return &api.Empty{}, nil
 }
 
 func main() {
-	flagHost := flag.String("host", "127.0.0.1", "address of greeter service")
-	flagPort := flag.String("port", "50051", "port of greeter service")
+	flagHost := flag.String("host", "127.0.0.1", "address of payment service")
+	flagPort := flag.String("port", "50058", "port of payment service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
@@ -55,18 +77,20 @@ func main() {
 
 	go func() {
 		for {
-			rdb.Set(context.TODO(), "service:greeter", address, 13*time.Second)
+			serviceName := "service:payment"
+			rdb.Set(context.TODO(), serviceName, address, 15*time.Second)
 			time.Sleep(10 * time.Second)
+			//fmt.Printf("neu registriert %s \n", serviceName)
 		}
 	}()
 
-	nc, err := nats.Connect(*flagNATS)
+	natsConnection, err := nats.Connect(*flagNATS)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer nc.Close()
+	defer natsConnection.Close()
 
-	api.RegisterGreeterServer(s, &server{nats: nc})
+	api.RegisterPaymentServiceServer(s, &invoices{nats: natsConnection})
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)

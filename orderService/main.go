@@ -15,6 +15,8 @@ import (
 	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
 )
 
+var RedisClient *redis.Client
+
 type orderInfo struct {
 	Complete  bool
 	Payed     bool
@@ -31,10 +33,10 @@ type orders struct {
 }
 
 func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest) (*api.Empty, error) {
-	customerId := getCID(request.CustomerID, orders)
+	customerId := getCID(request.CustomerID)
 
 	existingOrders := orders.OrderStatus
-	lastOrderNr := int32(1)
+	lastOrderNr := int32(0)
 	if len(existingOrders) >= 1 {
 		last := existingOrders[len(existingOrders)-1]
 		for orderNr := range last {
@@ -53,40 +55,67 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	newOrderMap := make(map[int32]orderInfo)
 	newOrderMap[newOrderNr] = newOrderInfo
 	orders.OrderStatus = append(orders.OrderStatus, newOrderMap)
+	fmt.Printf("Current orders %v\n", orders)
+
+	// NewInvoice to paymentService
+	_, err := newInvoice(newOrderNr, request.ArticlesOrders)
+	if err != nil {
+		log.Fatalf("could not reach PaymentService.NewInvoice: %v", err)
+	}
+
 	return &api.Empty{}, nil
 }
-
-func getCID(customerId int32, orders *orders) int32 {
-
-	redisDb := orders.redisClient
-
-	address, err := redisDb.Get(context.TODO(), "service:order").Result()
+func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
+	address, err := RedisClient.Get(context.TODO(), "service:payment").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)
 	}
 
-	clientConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	paymentConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 	if err != nil {
 		log.Fatalf("did not connect: %v", err)
 	}
-	defer clientConn.Close()
+	defer paymentConn.Close()
 
-	client := api.NewCustomerServiceClient(clientConn)
+	paymentServiceClient := api.NewPaymentServiceClient(paymentConn)
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	response, err := client.CustomerExists(ctx, &api.CustomerExistsRequest{
+	_, err = paymentServiceClient.NewInvoice(ctx, &api.NewInvoiceRequest{
+		OrderNr:  oderNr,
+		Articles: orderList,
+	})
+	if err != nil {
+		log.Fatalf("could not reach PaymentService.NewInvoice: %v", err)
+	}
+
+	return &api.Empty{}, nil
+}
+
+func getCID(customerId int32) int32 {
+	address, err := RedisClient.Get(context.TODO(), "service:customer").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result of CustomerService %v", err)
+	}
+
+	customerConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer customerConn.Close()
+
+	customerServiceClient := api.NewCustomerServiceClient(customerConn)
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := customerServiceClient.CustomerExists(ctx, &api.CustomerExistsRequest{
 		CustomerID: customerId,
 	})
 	if err != nil {
-		log.Fatalf("could not greet: %v", err)
+		log.Fatalf("could not reach CustomerService.CustomerExists: %v", err)
 	}
 
 	log.Printf("CustomerID: %d", response.CustomerID)
-
-	//fmt.Print("sleeping...")
-	//time.Sleep(3 * time.Second)
-	//fmt.Println("awake")
 
 	return response.CustomerID
 }
@@ -109,7 +138,7 @@ func main() {
 
 	s := grpc.NewServer()
 
-	rdb := redis.NewClient(&redis.Options{
+	RedisClient = redis.NewClient(&redis.Options{
 		Addr:     *flagRedis,
 		Password: "",
 	})
@@ -117,9 +146,9 @@ func main() {
 	go func() {
 		for {
 			serviceName := "service:order"
-			rdb.Set(context.TODO(), serviceName, address, 13*time.Second)
+			RedisClient.Set(context.TODO(), serviceName, address, 15*time.Second)
 			time.Sleep(10 * time.Second)
-			fmt.Printf("neu registriert %s \n", serviceName)
+			//fmt.Printf("neu registriert %s \n", serviceName)
 		}
 	}()
 
