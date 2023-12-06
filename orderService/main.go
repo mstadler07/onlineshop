@@ -26,12 +26,12 @@ type orders struct {
 	OrderStatus  []map[int32]orderInfo
 	CancelStatus []int32
 	nats         *nats.Conn
-	rdb          flag.Flag
+	redisClient  *redis.Client
 	api.UnimplementedOrderServiceServer
 }
 
 func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest) (*api.Empty, error) {
-	customerId := getCID(request.CustomerID)
+	customerId := getCID(request.CustomerID, orders)
 
 	existingOrders := orders.OrderStatus
 	lastOrderNr := int32(1)
@@ -56,14 +56,10 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	return &api.Empty{}, nil
 }
 
-func getCID(customerId int32) int32 {
-	//flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
-	flag.Parse()
+func getCID(customerId int32, orders *orders) int32 {
 
-	redisDb := redis.NewClient(&redis.Options{
-		Addr:     *flagRedis,
-		Password: "",
-	})
+	redisDb := orders.redisClient
+
 	address, err := redisDb.Get(context.TODO(), "service:order").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)
