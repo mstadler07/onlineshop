@@ -4,15 +4,17 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"github.com/go-redis/redis/v8"
-	"github.com/nats-io/nats.go"
 	"log"
 	"net"
 	"time"
 
+	"github.com/go-redis/redis/v8"
+	"github.com/nats-io/nats.go"
+
+	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
 )
 
 var RedisClient *redis.Client
@@ -28,7 +30,6 @@ type orders struct {
 	OrderStatus  []map[int32]orderInfo
 	CancelStatus []int32
 	nats         *nats.Conn
-	redisClient  *redis.Client
 	api.UnimplementedOrderServiceServer
 }
 
@@ -55,7 +56,22 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	newOrderMap := make(map[int32]orderInfo)
 	newOrderMap[newOrderNr] = newOrderInfo
 	orders.OrderStatus = append(orders.OrderStatus, newOrderMap)
-	fmt.Printf("Current orders %v\n", orders)
+	fmt.Print("[CURRENT ORDERS]\n")
+	for orderNr, value := range orders.OrderStatus {
+		for customerId, orderInfo := range value {
+			for article, amount := range orderInfo.OrderList {
+				if orderInfo.Complete && orderInfo.Payed {
+					fmt.Printf("Customer %d has Order %d, which is payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				} else if !orderInfo.Complete && orderInfo.Payed {
+					fmt.Printf("Customer %d has Order %d, which is payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				} else if orderInfo.Complete && !orderInfo.Payed {
+					fmt.Printf("Customer %d has Order %d, which is not payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				} else {
+					fmt.Printf("Customer %d has Order %d, which is not payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				}
+			}
+		}
+	}
 
 	// NewInvoice to paymentService
 	_, err := newInvoice(newOrderNr, request.ArticlesOrders)

@@ -4,14 +4,16 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"github.com/go-redis/redis/v8"
-	"github.com/nats-io/nats.go"
 	"log"
 	"net"
 	"time"
 
-	"google.golang.org/grpc"
+	"github.com/go-redis/redis/v8"
+	"github.com/nats-io/nats.go"
+
 	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
+
+	"google.golang.org/grpc"
 )
 
 var prices = []int32{10, 20, 30}
@@ -27,7 +29,7 @@ func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequ
 
 	if _, exists := inv.pendingInvoices[toDelete]; exists {
 		delete(inv.pendingInvoices, toDelete)
-		fmt.Printf("invoice %d was cancled in Payment Service\n", toDelete)
+		fmt.Printf("Invoice %d was cancled in Payment Service\n", toDelete)
 	} else {
 		fmt.Printf("Payment Service could not find invoice no. %d", toDelete)
 	}
@@ -47,7 +49,11 @@ func (inv *invoices) NewInvoice(ctx context.Context, request *api.NewInvoiceRequ
 
 	inv.pendingInvoices[request.OrderNr] = sum
 
-	fmt.Printf("invoices: %v\n", inv.pendingInvoices)
+	fmt.Print("[Invoices]:\n")
+
+	for cid, amount := range inv.pendingInvoices {
+		fmt.Printf("Customer %d has to pay %d\n", cid, amount)
+	}
 
 	return &api.Empty{}, nil
 }
