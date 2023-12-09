@@ -18,42 +18,62 @@ import (
 
 var prices = []int32{10, 20, 30}
 
+type articles map[int32]int32
+
 type stock struct {
-	pendingInvoices map[int32]int32
-	nats            *nats.Conn
+	available map[int32]int32
+	reserved  []map[int32]articles
+	missing   []map[int32]articles
+	retoure   map[int32]int32
+	nats      *nats.Conn
 	api.UnimplementedStockServiceServer
 }
 
 func (stock *stock) NewShoppingCart(ctx context.Context, request *api.NewShoppingCart) (*api.Empty, error) {
-	toDelete := request.GetInvNr()
-
-	if _, exists := inv.pendingInvoices[toDelete]; exists {
-		delete(inv.pendingInvoices, toDelete)
-		fmt.Printf("Invoice %d was cancled in Payment Service\n", toDelete)
-	} else {
-		fmt.Printf("Payment Service could not find invoice no. %d", toDelete)
+	orderComplete := true
+	newArticles := request.Articles
+	for articleNrFromOrder, amountFromOrder := range newArticles {
+		availableAmount := stock.available[articleNrFromOrder]
+		//wenn mehr/gleich verfügbare Produkte als bestellte da sind
+			if availableAmount > 0 && availableAmount >= amountFromOrder {
+				//ziehe von verfügbaren prdoukten die anzahl an gebrauchten ab
+				availableAmount -= amountFromOrder
+				//verfügbare map aktualiesieren
+				stock.available[articleNrFromOrder] = availableAmount
+				//Reservierte Ware in Map speichern
+				reservedArticleMap := make(map[int32]int32)
+				reservedArticleMap[articleNrFromOrder] = amountFromOrder
+				newReservedMap := make(map[int32]articles)
+				newReservedMap[request.OrderNr] = reservedArticleMap
+				stock.reserved = append(stock.reserved, newReservedMap)
+			} else {
+				//wenn weniger da is als gebraucht ziehe verfügbare von gebrauchter ab
+				amountFromOrder -= availableAmount
+				//speicher reservierte Artikel
+				reservedArticleMap := make(map[int32]int32)
+				reservedArticleMap[articleNrFromOrder] = availableAmount
+				newReservedMap := make(map[int32]articles)
+				newReservedMap[request.OrderNr] = reservedArticleMap
+				stock.reserved = append(stock.reserved, newReservedMap)
+				//setze verfügbare auf 0
+				availableAmount := 0
+				stock.available[articleNrFromOrder] = int32(availableAmount)
+				//speicher fehlende in missing
+				missingArticleMap := make(map[int32]int32)
+				missingArticleMap[articleNrFromOrder] = amountFromOrder
+				newMissingMap := make(map[int32]articles)
+				newMissingMap[request.OrderNr] = reservedArticleMap
+				stock.missing = append(stock.missing, newMissingMap)
+				orderComplete = false
+			}
+	}
+	if orderComplete {
+		//verschicke
 	}
 	return &api.Empty{}, nil
 }
 
 func (inv *stock) NewInvoice(ctx context.Context, request *api.NewInvoiceRequest) (*api.Empty, error) {
-	sum := int32(0)
-	for article, quantity := range request.Articles {
-		sum += quantity * prices[article]
-	}
-
-	if inv.pendingInvoices == nil {
-		pendingInvoices := make(map[int32]int32)
-		inv.pendingInvoices = pendingInvoices
-	}
-
-	inv.pendingInvoices[request.OrderNr] = sum
-
-	fmt.Print("[Invoices]:\n")
-
-	for cid, amount := range inv.pendingInvoices {
-		fmt.Printf("Customer %d has to pay %d\n", cid, amount)
-	}
 
 	return &api.Empty{}, nil
 }
