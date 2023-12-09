@@ -26,9 +26,14 @@ type orderInfo struct {
 	OrderList map[int32]int32
 }
 
+type cancel struct {
+	pay   bool
+	stock bool
+}
+
 type orders struct {
 	OrderStatus  []map[int32]orderInfo
-	CancelStatus []int32
+	CancelStatus map[int32]cancel
 	nats         *nats.Conn
 	api.UnimplementedOrderServiceServer
 }
@@ -80,13 +85,61 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	}
 
 	// NewInvoice to paymentService
-	_, errNewOrder := NewOrder(newOrderNr, request.ArticlesOrders)
+	_, errNewOrder := newOrder(newOrderNr, request.ArticlesOrders)
 	if errNewOrder != nil {
-		log.Fatalf("could not reach StockService.NewShoppingCart: %v", errNewInvoice)
+		log.Fatalf("could not reach StockService.NewShoppingCart: %v", errNewOrder)
 	}
 
 	return &api.Empty{}, nil
 }
+
+func (orders *orders) CancelOrderRequest(ctx context.Context, request *api.CancelOrderRequest) (*api.Empty, error) {
+	defaultCancel := cancel{
+		false,
+		false,
+	}
+	if orders.CancelStatus == nil {
+		cancelMap := make(map[int32]cancel)
+		cancelMap[request.OrderNr] = defaultCancel
+		orders.CancelStatus = cancelMap
+	} else {
+		orders.CancelStatus[request.OrderNr] = defaultCancel
+	}
+	response, errCancelOrder := cancelOrderStock(request.OrderNr)
+	if errCancelOrder != nil {
+		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrder)
+	}
+	responseCancel := cancel{
+		response.Cancel,
+		false,
+	}
+	orders.CancelStatus[request.OrderNr] = responseCancel
+	return &api.Empty{}, nil
+}
+
+func cancelOrderStock(oderNr int32) (*api.CancelResponse, error) {
+	address, err := RedisClient.Get(context.TODO(), "service:stock").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+
+	paymentConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer paymentConn.Close()
+
+	stockServiceClient := api.NewStockServiceClient(paymentConn)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	response, err := stockServiceClient.CancleReservation(ctx, &api.CancleAReservation{
+		OrderNr: 1,
+	})
+
+	return response, nil
+}
+
 func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 	address, err := RedisClient.Get(context.TODO(), "service:payment").Result()
 	if err != nil {
@@ -114,7 +167,7 @@ func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 	return &api.Empty{}, nil
 }
 
-func NewOrder(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
+func newOrder(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 	address, err := RedisClient.Get(context.TODO(), "service:stock").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)

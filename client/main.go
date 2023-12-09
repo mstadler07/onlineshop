@@ -55,7 +55,7 @@ func main() {
 		}
 		log.Printf("Order aufgegeben")
 
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(2 * time.Second)
 	}
 
 	newPaymentService, ctx, cancel, paymentConn := connectionPayment(redisDb)
@@ -65,18 +65,48 @@ func main() {
 	if err != nil {
 		log.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 	}
-	log.Printf("Order 1 canceled")
-	time.Sleep(500 * time.Millisecond)
+	log.Printf("Order 1 asking for paying")
+	time.Sleep(2 * time.Millisecond)
 
 	// Pay Invoice that does not exist
 	_, err = newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 8})
 	if err != nil {
 		log.Fatalf("could reach PaymentService.PayInvoice %v", err)
 	}
-	log.Printf("Order 8 canceled")
+	log.Printf("Order 1 asking for paying")
 
 	defer cancel()
 	defer paymentConn.Close()
+
+	time.Sleep(2 * time.Millisecond)
+
+	//CANCEL ORDER
+	//Adresse des gRPC-Dienstes
+	serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+	//Baut Verbindung zu einem gRPC-Dienst her
+	clientConn, err := grpc.Dial(serviceAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer clientConn.Close()
+
+	newOrderService := api.NewOrderServiceClient(clientConn)
+
+	ctxOr, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+
+	_, err = newOrderService.CancelOrder(ctxOr, &api.CancelOrderRequest{
+		OrderNr: 1,
+	})
+	if err != nil {
+		log.Fatalf("could not place NewOrder with OrderService: %v", err)
+	}
+	log.Printf("Order aufgegeben")
+
+	time.Sleep(500 * time.Millisecond)
 }
 
 func connectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {

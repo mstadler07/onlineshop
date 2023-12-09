@@ -24,24 +24,24 @@ message OrderCompleteRequest{
     int32 orderId = 1;
 }
 
-message CancleInvoiceRequest{
+message CancelInvoiceRequest{
     int32 orderId = 1;
 }
 
-message PayCancledRequest{
+message PayCanceldRequest{
     int32 orderId = 1;
 }
 
-message CancleOrderRequest{
+message CancelOrderRequest{
     int32 orderNr = 1;
      map<int32, int32> articles = 2;
 }
 
 service OrderService {
     rpc NewOrder(NewOrderRequest) returns (Empty);
-    rpc CanlceOrder(CancleOrderRequest) returns (Empty);
-    rpc PayRefund(PayCancledRequest) returns (Empty);
-    rpc CancleInvoice(CancleInvoiceRequest) returns (Empty);
+    rpc CancelOrder(CancelOrderRequest) returns (Empty);
+    rpc PayRefund(PayCanceldRequest) returns (Empty);
+    rpc CancelInvoice(CancelInvoiceRequest) returns (Empty);
 }
 
 //PaymentService
@@ -61,7 +61,7 @@ service PaymentService{
     rpc NewInvoice(NewInvoiceRequest) returns (Empty);
     rpc PayInvoice(PayInvoiceRequest) returns (Empty);
     rpc PayRefund(PayRefundRequest) returns (Empty);
-    rpc CancelInvoice(CancleInvoiceRequest) returns (Empty);
+    rpc CancelInvoice(CancelInvoiceRequest) returns (Empty);
 }
 
 //ShipmentService
@@ -100,17 +100,21 @@ message NewShoppingCart{
 
 message CancleAReservation {
     int32 OrderNr = 1;
-    map<int32, int32> newItems = 2;
 }
 
 message NewItemsToStock {
     map<int32, int32> newItems = 1;
 }
 
+message CancelResponse{
+    bool cancel = 1;
+}
+
+
 service StockService {
     rpc NewOrder(NewShoppingCart) returns (Empty);
     rpc ShipReplacement(ReplacementReady) returns (Empty);
-    rpc CancleReservation(CancleAReservation) returns (Empty);
+    rpc CancleReservation(CancleAReservation) returns (CancelResponse);
     rpc NewItems(NewItemsToStock) returns (Empty);
 }
 

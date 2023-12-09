@@ -29,9 +29,9 @@ func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequ
 
 	if _, exists := inv.pendingInvoices[toDelete]; exists {
 		delete(inv.pendingInvoices, toDelete)
-		fmt.Printf("Invoice %d was cancled in Payment Service\n", toDelete)
+		fmt.Printf("Invoice %d was payed\n", toDelete)
 	} else {
-		fmt.Printf("Payment Service could not find invoice no. %d", toDelete)
+		fmt.Printf("Payment Service could not find invoice no. %d for paying", toDelete)
 	}
 	return &api.Empty{}, nil
 }

@@ -87,7 +87,7 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 		}
 	}
 	if orderComplete {
-		//verschicke
+		//verschicke an order service
 		println("Order verschicken implementieren\n")
 	} else {
 		fmt.Printf("Order mit NR %d muss noch auf Produkte warten\n", request.OrderNr)
@@ -146,6 +146,16 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 	}
 
 	return &api.Empty{}, nil
+}
+
+func (stock *stock) CancleReservation(ctx context.Context, request *api.CancleAReservation) (*api.CancelResponse, error) {
+	delete(stock.missing, request.OrderNr)
+	delete(stock.reserved, request.OrderNr)
+	fmt.Printf("[CANCEL ORDER]")
+	fmt.Printf("Order %d wurde aus stock gelöscht", request.OrderNr)
+	return &api.CancelResponse{
+		Cancel: true,
+	}, nil
 }
 
 func main() {
