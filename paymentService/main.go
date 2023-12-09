@@ -58,6 +58,11 @@ func (inv *invoices) NewInvoice(ctx context.Context, request *api.NewInvoiceRequ
 	return &api.Empty{}, nil
 }
 
+func (inv *invoices) PayRefund(ctx context.Context, request *api.PayRefundRequest) (*api.Empty, error) {
+	fmt.Printf("%d payed to customer %d\n", prices[request.ArtNr], request.CustomerID)
+	return &api.Empty{}, nil
+}
+
 func main() {
 	flagHost := flag.String("host", "127.0.0.1", "address of payment service")
 	flagPort := flag.String("port", "50058", "port of payment service")

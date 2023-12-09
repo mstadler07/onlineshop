@@ -496,9 +496,10 @@ var PaymentService_ServiceDesc = grpc.ServiceDesc{
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ShipmentServiceClient interface {
-	RetoureRefund(ctx context.Context, in *RetoureRefundRequest, opts ...grpc.CallOption) (*Empty, error)
-	RetoureReplacement(ctx context.Context, in *RetoureReplacementRequest, opts ...grpc.CallOption) (*Empty, error)
 	ShipOrder(ctx context.Context, in *ShipOrderRequest, opts ...grpc.CallOption) (*Empty, error)
+	PayRefund(ctx context.Context, in *RetoureRefundRequest, opts ...grpc.CallOption) (*Empty, error)
+	RetoureReplacement(ctx context.Context, in *RetoureReplacementRequest, opts ...grpc.CallOption) (*Empty, error)
+	ShipReplacement(ctx context.Context, in *ReplacementReady, opts ...grpc.CallOption) (*Empty, error)
 }
 
 type shipmentServiceClient struct {
@@ -509,9 +510,18 @@ func NewShipmentServiceClient(cc grpc.ClientConnInterface) ShipmentServiceClient
 	return &shipmentServiceClient{cc}
 }
 
-func (c *shipmentServiceClient) RetoureRefund(ctx context.Context, in *RetoureRefundRequest, opts ...grpc.CallOption) (*Empty, error) {
+func (c *shipmentServiceClient) ShipOrder(ctx context.Context, in *ShipOrderRequest, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/api.ShipmentService/RetoureRefund", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.ShipmentService/ShipOrder", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *shipmentServiceClient) PayRefund(ctx context.Context, in *RetoureRefundRequest, opts ...grpc.CallOption) (*Empty, error) {
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, "/api.ShipmentService/PayRefund", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -527,9 +537,9 @@ func (c *shipmentServiceClient) RetoureReplacement(ctx context.Context, in *Reto
 	return out, nil
 }
 
-func (c *shipmentServiceClient) ShipOrder(ctx context.Context, in *ShipOrderRequest, opts ...grpc.CallOption) (*Empty, error) {
+func (c *shipmentServiceClient) ShipReplacement(ctx context.Context, in *ReplacementReady, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/api.ShipmentService/ShipOrder", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.ShipmentService/ShipReplacement", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -540,9 +550,10 @@ func (c *shipmentServiceClient) ShipOrder(ctx context.Context, in *ShipOrderRequ
 // All implementations must embed UnimplementedShipmentServiceServer
 // for forward compatibility
 type ShipmentServiceServer interface {
-	RetoureRefund(context.Context, *RetoureRefundRequest) (*Empty, error)
-	RetoureReplacement(context.Context, *RetoureReplacementRequest) (*Empty, error)
 	ShipOrder(context.Context, *ShipOrderRequest) (*Empty, error)
+	PayRefund(context.Context, *RetoureRefundRequest) (*Empty, error)
+	RetoureReplacement(context.Context, *RetoureReplacementRequest) (*Empty, error)
+	ShipReplacement(context.Context, *ReplacementReady) (*Empty, error)
 	mustEmbedUnimplementedShipmentServiceServer()
 }
 
@@ -550,14 +561,17 @@ type ShipmentServiceServer interface {
 type UnimplementedShipmentServiceServer struct {
 }
 
-func (UnimplementedShipmentServiceServer) RetoureRefund(context.Context, *RetoureRefundRequest) (*Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RetoureRefund not implemented")
+func (UnimplementedShipmentServiceServer) ShipOrder(context.Context, *ShipOrderRequest) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ShipOrder not implemented")
+}
+func (UnimplementedShipmentServiceServer) PayRefund(context.Context, *RetoureRefundRequest) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PayRefund not implemented")
 }
 func (UnimplementedShipmentServiceServer) RetoureReplacement(context.Context, *RetoureReplacementRequest) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RetoureReplacement not implemented")
 }
-func (UnimplementedShipmentServiceServer) ShipOrder(context.Context, *ShipOrderRequest) (*Empty, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ShipOrder not implemented")
+func (UnimplementedShipmentServiceServer) ShipReplacement(context.Context, *ReplacementReady) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ShipReplacement not implemented")
 }
 func (UnimplementedShipmentServiceServer) mustEmbedUnimplementedShipmentServiceServer() {}
 
@@ -572,20 +586,38 @@ func RegisterShipmentServiceServer(s grpc.ServiceRegistrar, srv ShipmentServiceS
 	s.RegisterService(&ShipmentService_ServiceDesc, srv)
 }
 
-func _ShipmentService_RetoureRefund_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ShipmentService_ShipOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ShipOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ShipmentServiceServer).ShipOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/api.ShipmentService/ShipOrder",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ShipmentServiceServer).ShipOrder(ctx, req.(*ShipOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ShipmentService_PayRefund_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RetoureRefundRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ShipmentServiceServer).RetoureRefund(ctx, in)
+		return srv.(ShipmentServiceServer).PayRefund(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/api.ShipmentService/RetoureRefund",
+		FullMethod: "/api.ShipmentService/PayRefund",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ShipmentServiceServer).RetoureRefund(ctx, req.(*RetoureRefundRequest))
+		return srv.(ShipmentServiceServer).PayRefund(ctx, req.(*RetoureRefundRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -608,20 +640,20 @@ func _ShipmentService_RetoureReplacement_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ShipmentService_ShipOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ShipOrderRequest)
+func _ShipmentService_ShipReplacement_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplacementReady)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ShipmentServiceServer).ShipOrder(ctx, in)
+		return srv.(ShipmentServiceServer).ShipReplacement(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/api.ShipmentService/ShipOrder",
+		FullMethod: "/api.ShipmentService/ShipReplacement",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ShipmentServiceServer).ShipOrder(ctx, req.(*ShipOrderRequest))
+		return srv.(ShipmentServiceServer).ShipReplacement(ctx, req.(*ReplacementReady))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -634,16 +666,20 @@ var ShipmentService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ShipmentServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "RetoureRefund",
-			Handler:    _ShipmentService_RetoureRefund_Handler,
+			MethodName: "ShipOrder",
+			Handler:    _ShipmentService_ShipOrder_Handler,
+		},
+		{
+			MethodName: "PayRefund",
+			Handler:    _ShipmentService_PayRefund_Handler,
 		},
 		{
 			MethodName: "RetoureReplacement",
 			Handler:    _ShipmentService_RetoureReplacement_Handler,
 		},
 		{
-			MethodName: "ShipOrder",
-			Handler:    _ShipmentService_ShipOrder_Handler,
+			MethodName: "ShipReplacement",
+			Handler:    _ShipmentService_ShipReplacement_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
