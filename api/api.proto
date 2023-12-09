@@ -86,12 +86,31 @@ service ShipmentService{
 }
 
 //StockService
-message NewItems {
-     map<int32, int32> newItems = 1;
+message ReplacementReady {
+    int32 RetId = 1;
+}
+
+message NewShoppingCart{
+    int32 orderNr = 1;
+    map<int32, int32> articles = 2;
+}
+
+message CancleAReservation {
+    int32 OrderNr = 1;
+    map<int32, int32> newItems = 2;
+}
+
+service StockService {
+    rpc NewOrder(NewShoppingCart) returns (Empty);
+    rpc ShipReplacement(ReplacementReady) returns (Empty);
+    rpc CancleReservation(CancleAReservation) returns (Empty);
 }
 
 
 //SupplierService
+message NewItems {
+     map<int32, int32> newItems = 1;
+}
     service SupplierService{
     rpc newItems(NewItems) returns (Empty);
 }

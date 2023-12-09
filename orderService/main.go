@@ -74,10 +74,18 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	}
 
 	// NewInvoice to paymentService
-	_, err := newInvoice(newOrderNr, request.ArticlesOrders)
-	if err != nil {
-		log.Fatalf("could not reach PaymentService.NewInvoice: %v", err)
+	_, errNewInvoice := newInvoice(newOrderNr, request.ArticlesOrders)
+	if errNewInvoice != nil {
+		log.Fatalf("could not reach PaymentService.NewInvoice: %v", errNewInvoice)
 	}
+
+	// NewInvoice to paymentService
+	_, errNewOrder := NewOrder(newOrderNr, request.ArticlesOrders)
+	if errNewOrder != nil {
+		log.Fatalf("could not reach StockService.NewShoppingCart: %v", errNewInvoice)
+	}
+
+
 
 	return &api.Empty{}, nil
 }
@@ -103,6 +111,33 @@ func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 	})
 	if err != nil {
 		log.Fatalf("could not reach PaymentService.NewInvoice: %v", err)
+	}
+
+	return &api.Empty{}, nil
+}
+
+func NewOrder(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
+	address, err := RedisClient.Get(context.TODO(), "service:stock").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+
+	paymentConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer paymentConn.Close()
+
+	stockServiceClient := api.NewStockServiceClient(paymentConn)
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err = stockServiceClient.NewOrder(ctx, &api.NewShoppingCart{
+		OrderNr:  oderNr,
+		Articles: orderList,
+	})
+	if err != nil {
+		log.Fatalf("could not reach StockService.NewShoppingCart: %v", err)
 	}
 
 	return &api.Empty{}, nil
