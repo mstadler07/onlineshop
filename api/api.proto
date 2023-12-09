@@ -51,7 +51,7 @@ message NewInvoiceRequest{
 }
 
 message PayRefundRequest{
-    int32 amount = 1;
+    int32 artNr = 1;
     int32 customerID = 2;}
 
 message PayInvoiceRequest{int32 invNr = 1;}
@@ -80,9 +80,10 @@ message ShipOrderRequest{
 }
 
 service ShipmentService{
-    rpc RetoureRefund(RetoureRefundRequest) returns (Empty);
-    rpc RetoureReplacement(RetoureReplacementRequest) returns (Empty);
     rpc ShipOrder(ShipOrderRequest) returns (Empty);
+    rpc PayRefund(RetoureRefundRequest) returns (Empty);
+    rpc RetoureReplacement(RetoureReplacementRequest) returns (Empty);
+    rpc ShipReplacement(ReplacementReady) returns (Empty);
 }
 
 //StockService
