@@ -85,8 +85,6 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 		log.Fatalf("could not reach StockService.NewShoppingCart: %v", errNewInvoice)
 	}
 
-
-
 	return &api.Empty{}, nil
 }
 func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
@@ -103,7 +101,7 @@ func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 
 	paymentServiceClient := api.NewPaymentServiceClient(paymentConn)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
 	_, err = paymentServiceClient.NewInvoice(ctx, &api.NewInvoiceRequest{
 		OrderNr:  oderNr,
@@ -130,7 +128,7 @@ func NewOrder(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 
 	stockServiceClient := api.NewStockServiceClient(paymentConn)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
 	_, err = stockServiceClient.NewOrder(ctx, &api.NewShoppingCart{
 		OrderNr:  oderNr,
@@ -157,7 +155,7 @@ func getCID(customerId int32) int32 {
 
 	customerServiceClient := api.NewCustomerServiceClient(customerConn)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
 	response, err := customerServiceClient.CustomerExists(ctx, &api.CustomerExistsRequest{
 		CustomerID: customerId,

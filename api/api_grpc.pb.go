@@ -657,6 +657,7 @@ type StockServiceClient interface {
 	NewOrder(ctx context.Context, in *NewShoppingCart, opts ...grpc.CallOption) (*Empty, error)
 	ShipReplacement(ctx context.Context, in *ReplacementReady, opts ...grpc.CallOption) (*Empty, error)
 	CancleReservation(ctx context.Context, in *CancleAReservation, opts ...grpc.CallOption) (*Empty, error)
+	NewItems(ctx context.Context, in *NewItemsToStock, opts ...grpc.CallOption) (*Empty, error)
 }
 
 type stockServiceClient struct {
@@ -694,6 +695,15 @@ func (c *stockServiceClient) CancleReservation(ctx context.Context, in *CancleAR
 	return out, nil
 }
 
+func (c *stockServiceClient) NewItems(ctx context.Context, in *NewItemsToStock, opts ...grpc.CallOption) (*Empty, error) {
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, "/api.StockService/NewItems", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // StockServiceServer is the server API for StockService service.
 // All implementations must embed UnimplementedStockServiceServer
 // for forward compatibility
@@ -701,6 +711,7 @@ type StockServiceServer interface {
 	NewOrder(context.Context, *NewShoppingCart) (*Empty, error)
 	ShipReplacement(context.Context, *ReplacementReady) (*Empty, error)
 	CancleReservation(context.Context, *CancleAReservation) (*Empty, error)
+	NewItems(context.Context, *NewItemsToStock) (*Empty, error)
 	mustEmbedUnimplementedStockServiceServer()
 }
 
@@ -716,6 +727,9 @@ func (UnimplementedStockServiceServer) ShipReplacement(context.Context, *Replace
 }
 func (UnimplementedStockServiceServer) CancleReservation(context.Context, *CancleAReservation) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CancleReservation not implemented")
+}
+func (UnimplementedStockServiceServer) NewItems(context.Context, *NewItemsToStock) (*Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method NewItems not implemented")
 }
 func (UnimplementedStockServiceServer) mustEmbedUnimplementedStockServiceServer() {}
 
@@ -784,6 +798,24 @@ func _StockService_CancleReservation_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StockService_NewItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NewItemsToStock)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(StockServiceServer).NewItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/api.StockService/NewItems",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(StockServiceServer).NewItems(ctx, req.(*NewItemsToStock))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // StockService_ServiceDesc is the grpc.ServiceDesc for StockService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -803,6 +835,10 @@ var StockService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "CancleReservation",
 			Handler:    _StockService_CancleReservation_Handler,
 		},
+		{
+			MethodName: "NewItems",
+			Handler:    _StockService_NewItems_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "api/api.proto",
@@ -812,7 +848,7 @@ var StockService_ServiceDesc = grpc.ServiceDesc{
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SupplierServiceClient interface {
-	NewItems(ctx context.Context, in *NewItems, opts ...grpc.CallOption) (*Empty, error)
+	NewItems(ctx context.Context, in *NewItemsToSupplier, opts ...grpc.CallOption) (*Empty, error)
 }
 
 type supplierServiceClient struct {
@@ -823,9 +859,9 @@ func NewSupplierServiceClient(cc grpc.ClientConnInterface) SupplierServiceClient
 	return &supplierServiceClient{cc}
 }
 
-func (c *supplierServiceClient) NewItems(ctx context.Context, in *NewItems, opts ...grpc.CallOption) (*Empty, error) {
+func (c *supplierServiceClient) NewItems(ctx context.Context, in *NewItemsToSupplier, opts ...grpc.CallOption) (*Empty, error) {
 	out := new(Empty)
-	err := c.cc.Invoke(ctx, "/api.SupplierService/newItems", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.SupplierService/NewItems", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -836,7 +872,7 @@ func (c *supplierServiceClient) NewItems(ctx context.Context, in *NewItems, opts
 // All implementations must embed UnimplementedSupplierServiceServer
 // for forward compatibility
 type SupplierServiceServer interface {
-	NewItems(context.Context, *NewItems) (*Empty, error)
+	NewItems(context.Context, *NewItemsToSupplier) (*Empty, error)
 	mustEmbedUnimplementedSupplierServiceServer()
 }
 
@@ -844,7 +880,7 @@ type SupplierServiceServer interface {
 type UnimplementedSupplierServiceServer struct {
 }
 
-func (UnimplementedSupplierServiceServer) NewItems(context.Context, *NewItems) (*Empty, error) {
+func (UnimplementedSupplierServiceServer) NewItems(context.Context, *NewItemsToSupplier) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method NewItems not implemented")
 }
 func (UnimplementedSupplierServiceServer) mustEmbedUnimplementedSupplierServiceServer() {}
@@ -861,7 +897,7 @@ func RegisterSupplierServiceServer(s grpc.ServiceRegistrar, srv SupplierServiceS
 }
 
 func _SupplierService_NewItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NewItems)
+	in := new(NewItemsToSupplier)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -870,10 +906,10 @@ func _SupplierService_NewItems_Handler(srv interface{}, ctx context.Context, dec
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/api.SupplierService/newItems",
+		FullMethod: "/api.SupplierService/NewItems",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SupplierServiceServer).NewItems(ctx, req.(*NewItems))
+		return srv.(SupplierServiceServer).NewItems(ctx, req.(*NewItemsToSupplier))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -886,7 +922,7 @@ var SupplierService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*SupplierServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "newItems",
+			MethodName: "NewItems",
 			Handler:    _SupplierService_NewItems_Handler,
 		},
 	},

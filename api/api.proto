@@ -100,19 +100,24 @@ message CancleAReservation {
     map<int32, int32> newItems = 2;
 }
 
+message NewItemsToStock {
+    map<int32, int32> newItems = 1;
+}
+
 service StockService {
     rpc NewOrder(NewShoppingCart) returns (Empty);
     rpc ShipReplacement(ReplacementReady) returns (Empty);
     rpc CancleReservation(CancleAReservation) returns (Empty);
+    rpc NewItems(NewItemsToStock) returns (Empty);
 }
 
 
 //SupplierService
-message NewItems {
+message NewItemsToSupplier {
      map<int32, int32> newItems = 1;
 }
     service SupplierService{
-    rpc newItems(NewItems) returns (Empty);
+    rpc NewItems(NewItemsToSupplier) returns (Empty);
 }
 
 // Greeter service

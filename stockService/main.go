@@ -16,71 +16,141 @@ import (
 	"google.golang.org/grpc"
 )
 
-var prices = []int32{10, 20, 30}
-
 type articles map[int32]int32
 
 type stock struct {
 	available map[int32]int32
-	reserved  []map[int32]articles
-	missing   []map[int32]articles
+	reserved  map[int32]articles
+	missing   map[int32]articles
 	retoure   map[int32]int32
 	nats      *nats.Conn
 	api.UnimplementedStockServiceServer
 }
 
-func (stock *stock) NewShoppingCart(ctx context.Context, request *api.NewShoppingCart) (*api.Empty, error) {
+func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) (*api.Empty, error) {
 	orderComplete := true
 	newArticles := request.Articles
 	for articleNrFromOrder, amountFromOrder := range newArticles {
 		availableAmount := stock.available[articleNrFromOrder]
 		//wenn mehr/gleich verfügbare Produkte als bestellte da sind
-			if availableAmount > 0 && availableAmount >= amountFromOrder {
-				//ziehe von verfügbaren prdoukten die anzahl an gebrauchten ab
-				availableAmount -= amountFromOrder
-				//verfügbare map aktualiesieren
-				stock.available[articleNrFromOrder] = availableAmount
-				//Reservierte Ware in Map speichern
-				reservedArticleMap := make(map[int32]int32)
-				reservedArticleMap[articleNrFromOrder] = amountFromOrder
-				newReservedMap := make(map[int32]articles)
-				newReservedMap[request.OrderNr] = reservedArticleMap
-				stock.reserved = append(stock.reserved, newReservedMap)
-			} else {
-				//wenn weniger da is als gebraucht ziehe verfügbare von gebrauchter ab
-				amountFromOrder -= availableAmount
-				//speicher reservierte Artikel
+		if availableAmount > 0 && availableAmount >= amountFromOrder {
+			//ziehe von verfügbaren prdoukten die anzahl an gebrauchten ab
+			availableAmount -= amountFromOrder
+			//verfügbare map aktualiesieren
+			stock.available[articleNrFromOrder] = availableAmount
+			//Reservierte Ware in Map speichern
+			reservedArticleMap := make(map[int32]int32)
+			reservedArticleMap[articleNrFromOrder] = amountFromOrder
+			newReservedMap := make(map[int32]articles)
+			newReservedMap[request.OrderNr] = reservedArticleMap
+			stock.reserved = newReservedMap
+		} else {
+			//wenn weniger da is als gebraucht ziehe verfügbare von gebrauchter ab
+			amountFromOrder -= availableAmount
+			//speicher reservierte Artikel
+			if availableAmount > 0 {
 				reservedArticleMap := make(map[int32]int32)
 				reservedArticleMap[articleNrFromOrder] = availableAmount
 				newReservedMap := make(map[int32]articles)
 				newReservedMap[request.OrderNr] = reservedArticleMap
-				stock.reserved = append(stock.reserved, newReservedMap)
-				//setze verfügbare auf 0
-				availableAmount := 0
-				stock.available[articleNrFromOrder] = int32(availableAmount)
-				//speicher fehlende in missing
-				missingArticleMap := make(map[int32]int32)
-				missingArticleMap[articleNrFromOrder] = amountFromOrder
-				newMissingMap := make(map[int32]articles)
-				newMissingMap[request.OrderNr] = reservedArticleMap
-				stock.missing = append(stock.missing, newMissingMap)
-				orderComplete = false
+				stock.reserved = newReservedMap
 			}
+			//setze verfügbare auf 0
+			availableAmount := 0
+			if stock.available == nil {
+				stock.available = make(map[int32]int32)
+			}
+			stock.available[articleNrFromOrder] = int32(availableAmount)
+			//speicher fehlende in missing
+			missingArticleMap := make(map[int32]int32)
+			missingArticleMap[articleNrFromOrder] = amountFromOrder
+			newMissingMap := make(map[int32]articles)
+			newMissingMap[request.OrderNr] = missingArticleMap
+			stock.missing = newMissingMap
+			orderComplete = false
+		}
+	}
+	print("[VERFÜGBARE PRODUKTE]:\n")
+	for availableArticleNr, articleAmount := range stock.available {
+		fmt.Printf("ArtNR: %d, Menge: %d\n", availableArticleNr, articleAmount)
+	}
+	print("[RESERVIERTE PRODUKTE]:\n")
+	for orderNr, reservedMap := range stock.reserved {
+		for reservedArticleNr, reservedAmount := range reservedMap {
+			fmt.Printf("OrderNR: %d, ArtNR: %d, Menge: %d\n", orderNr, reservedArticleNr, reservedAmount)
+		}
+	}
+	print("[FEHLENDE PRODUKTE]:\n")
+	for orderNr, missingMap := range stock.missing {
+		for missingArticleNr, missingAmount := range missingMap {
+			fmt.Printf("OrderNR: %d, ArtNR: %d, Menge: %d\n", orderNr, missingArticleNr, missingAmount)
+		}
 	}
 	if orderComplete {
 		//verschicke
+		println("Order verschicken implementieren\n")
+	} else {
+		fmt.Printf("Order mit NR %d muss noch auf Produkte warten\n", request.OrderNr)
 	}
 	return &api.Empty{}, nil
 }
 
-func (inv *stock) NewInvoice(ctx context.Context, request *api.NewInvoiceRequest) (*api.Empty, error) {
+func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) (*api.Empty, error) {
+	newArticles := request.NewItems
+	print("[ARTIKEL VERTEILUNG]:\n")
+	for artNr, amount := range newArticles {
+		//retoure
+		for retoureArtNr := range stock.retoure {
+			if retoureArtNr == artNr {
+				amount -= 1
+				delete(stock.retoure, artNr)
+				//retoure schicken
+			}
+		}
+		//Missing durchgehen und in reserved packen oder rausschicken
+		if stock.missing != nil {
+			for orderNr, articlesMap := range stock.missing {
+				for missingArticleNr, missingAmount := range articlesMap {
+					if artNr == missingArticleNr && missingAmount <= amount {
+						amount -= missingAmount
+						delete(stock.missing[orderNr], missingArticleNr)
+						//add to reserved
+						stock.reserved[orderNr][missingArticleNr] += missingAmount
+						fmt.Printf("In der Order %d wurde der Artikel %d mit vollständiger Menge %d reserviert", orderNr, artNr, missingAmount)
+					} else if artNr == missingArticleNr && missingAmount > amount {
+						stock.missing[orderNr][missingArticleNr] -= amount
+						stock.reserved[orderNr][missingArticleNr] += missingAmount
+						amount = 0
+						fmt.Printf("In der Order %d wurde der Artikel %d mit der Menge %d reserviert", orderNr, artNr, missingAmount)
+					}
+					if articles, ok := stock.missing[orderNr]; ok {
+						if len(articles) == 0 {
+							fmt.Printf("Keine Artikel von Order %d fehlen.", orderNr)
+							//schicken
+						}
+					} else {
+						fmt.Printf("Keine Artikel von Order %d fehlen.", orderNr)
+						//schicken
+					}
+				}
+			}
+		}
+
+		//Available auffüllen
+		print("[ARTIKEL AUFFÜLLUNG]:\n")
+		currentAvailableAmountArt := stock.available[artNr]
+		newAvailableAmountArt := currentAvailableAmountArt + amount
+		stock.available[artNr] = newAvailableAmountArt
+		fmt.Printf("Artikel %d, wurde mit %d Stück aufgefüllt", artNr, amount)
+
+	}
 
 	return &api.Empty{}, nil
 }
 
 func main() {
-	flagHost := flag.String("host", "127.0.0.1", "address of payment service")
-	flagPort := flag.String("port", "50059", "port of payment service")
+	flagHost := flag.String("host", "127.0.0.1", "address of stock service")
+	flagPort := flag.String("port", "50059", "port of stock service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
