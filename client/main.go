@@ -40,7 +40,7 @@ func main() {
 
 		newOrderService := api.NewOrderServiceClient(clientConn)
 
-		ctx, cancel := context.WithTimeout(context.Background(), 13 * time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 		defer cancel()
 
 		einkaufszettel := make(map[int32]int32)
@@ -95,7 +95,7 @@ func main() {
 
 	newOrderService := api.NewOrderServiceClient(clientConn)
 
-	ctxOr, cancel := context.WithTimeout(context.Background(), 13 *time.Second)
+	ctxOr, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
 	orderNr := 1
 	_, err = newOrderService.CancelOrder(ctxOr, &api.CancelOrderRequest{
@@ -106,6 +106,44 @@ func main() {
 	}
 	log.Printf("Order %d gecancelt", orderNr)
 
+	time.Sleep(2 * time.Second)
+
+	//NEW ITEMS
+	//Adresse des gRPC-Dienstes
+	serviceAddressSupplier, err := redisDb.Get(context.TODO(), "service:supplier").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+	//Baut Verbindung zu einem gRPC-Dienst her
+	clientConnSupplier, err := grpc.Dial(serviceAddressSupplier, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer clientConn.Close()
+
+	newSupplierService := api.NewSupplierServiceClient(clientConnSupplier)
+
+	ctxSup, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	newItems := make(map[int32]int32)
+	newItems[1] = 2
+	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
+		NewItems: newItems,
+	})
+	if err != nil {
+		log.Fatalf("could not place NewItems with SupplierService: %v", err)
+	}
+	log.Printf("New Items ArtNr: %d amount %d", 1, 2)
+	time.Sleep(2 * time.Second)
+	delete(newItems, 1)
+	newItems[2] = 3
+	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
+		NewItems: newItems,
+	})
+	if err != nil {
+		log.Fatalf("could not place NewItems with SupplierService: %v", err)
+	}
+	log.Printf("New Items ArtNr: %d amount %d", 2, 3)
 	time.Sleep(2 * time.Second)
 }
 
@@ -122,7 +160,7 @@ func connectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context
 
 	newPaymentService := api.NewPaymentServiceClient(paymentConn)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 13 * time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 
 	return newPaymentService, ctx, cancel, paymentConn
 }
