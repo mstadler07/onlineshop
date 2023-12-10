@@ -98,7 +98,7 @@ message NewShoppingCart{
     map<int32, int32> articles = 2;
 }
 
-message CancleAReservation {
+message CancelAReservation {
     int32 OrderNr = 1;
 }
 
@@ -114,7 +114,7 @@ message CancelResponse{
 service StockService {
     rpc NewOrder(NewShoppingCart) returns (Empty);
     rpc ShipReplacement(ReplacementReady) returns (Empty);
-    rpc CancleReservation(CancleAReservation) returns (CancelResponse);
+    rpc CancelReservation(CancelAReservation) returns (CancelResponse);
     rpc NewItems(NewItemsToStock) returns (Empty);
 }
 

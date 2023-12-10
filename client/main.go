@@ -40,7 +40,7 @@ func main() {
 
 		newOrderService := api.NewOrderServiceClient(clientConn)
 
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 13 * time.Second)
 		defer cancel()
 
 		einkaufszettel := make(map[int32]int32)
@@ -66,7 +66,7 @@ func main() {
 		log.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 	}
 	log.Printf("Order 1 asking for paying")
-	time.Sleep(2 * time.Millisecond)
+	time.Sleep(2 * time.Second)
 
 	// Pay Invoice that does not exist
 	_, err = newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 8})
@@ -78,7 +78,7 @@ func main() {
 	defer cancel()
 	defer paymentConn.Close()
 
-	time.Sleep(2 * time.Millisecond)
+	time.Sleep(2 * time.Second)
 
 	//CANCEL ORDER
 	//Adresse des gRPC-Dienstes
@@ -95,18 +95,18 @@ func main() {
 
 	newOrderService := api.NewOrderServiceClient(clientConn)
 
-	ctxOr, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctxOr, cancel := context.WithTimeout(context.Background(), 13 *time.Second)
 	defer cancel()
-
+	orderNr := 1
 	_, err = newOrderService.CancelOrder(ctxOr, &api.CancelOrderRequest{
-		OrderNr: 1,
+		OrderNr: int32(orderNr),
 	})
 	if err != nil {
-		log.Fatalf("could not place NewOrder with OrderService: %v", err)
+		log.Fatalf("could not place CancelOrder with OrderService: %v", err)
 	}
-	log.Printf("Order aufgegeben")
+	log.Printf("Order %d gecancelt", orderNr)
 
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(2 * time.Second)
 }
 
 func connectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
@@ -122,7 +122,7 @@ func connectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context
 
 	newPaymentService := api.NewPaymentServiceClient(paymentConn)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 13 * time.Second)
 
 	return newPaymentService, ctx, cancel, paymentConn
 }

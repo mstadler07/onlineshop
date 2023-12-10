@@ -692,7 +692,7 @@ var ShipmentService_ServiceDesc = grpc.ServiceDesc{
 type StockServiceClient interface {
 	NewOrder(ctx context.Context, in *NewShoppingCart, opts ...grpc.CallOption) (*Empty, error)
 	ShipReplacement(ctx context.Context, in *ReplacementReady, opts ...grpc.CallOption) (*Empty, error)
-	CancleReservation(ctx context.Context, in *CancleAReservation, opts ...grpc.CallOption) (*CancelResponse, error)
+	CancelReservation(ctx context.Context, in *CancelAReservation, opts ...grpc.CallOption) (*CancelResponse, error)
 	NewItems(ctx context.Context, in *NewItemsToStock, opts ...grpc.CallOption) (*Empty, error)
 }
 
@@ -722,9 +722,9 @@ func (c *stockServiceClient) ShipReplacement(ctx context.Context, in *Replacemen
 	return out, nil
 }
 
-func (c *stockServiceClient) CancleReservation(ctx context.Context, in *CancleAReservation, opts ...grpc.CallOption) (*CancelResponse, error) {
+func (c *stockServiceClient) CancelReservation(ctx context.Context, in *CancelAReservation, opts ...grpc.CallOption) (*CancelResponse, error) {
 	out := new(CancelResponse)
-	err := c.cc.Invoke(ctx, "/api.StockService/CancleReservation", in, out, opts...)
+	err := c.cc.Invoke(ctx, "/api.StockService/CancelReservation", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -746,7 +746,7 @@ func (c *stockServiceClient) NewItems(ctx context.Context, in *NewItemsToStock, 
 type StockServiceServer interface {
 	NewOrder(context.Context, *NewShoppingCart) (*Empty, error)
 	ShipReplacement(context.Context, *ReplacementReady) (*Empty, error)
-	CancleReservation(context.Context, *CancleAReservation) (*CancelResponse, error)
+	CancelReservation(context.Context, *CancelAReservation) (*CancelResponse, error)
 	NewItems(context.Context, *NewItemsToStock) (*Empty, error)
 	mustEmbedUnimplementedStockServiceServer()
 }
@@ -761,8 +761,8 @@ func (UnimplementedStockServiceServer) NewOrder(context.Context, *NewShoppingCar
 func (UnimplementedStockServiceServer) ShipReplacement(context.Context, *ReplacementReady) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ShipReplacement not implemented")
 }
-func (UnimplementedStockServiceServer) CancleReservation(context.Context, *CancleAReservation) (*CancelResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CancleReservation not implemented")
+func (UnimplementedStockServiceServer) CancelReservation(context.Context, *CancelAReservation) (*CancelResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelReservation not implemented")
 }
 func (UnimplementedStockServiceServer) NewItems(context.Context, *NewItemsToStock) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method NewItems not implemented")
@@ -816,20 +816,20 @@ func _StockService_ShipReplacement_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
-func _StockService_CancleReservation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CancleAReservation)
+func _StockService_CancelReservation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelAReservation)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(StockServiceServer).CancleReservation(ctx, in)
+		return srv.(StockServiceServer).CancelReservation(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/api.StockService/CancleReservation",
+		FullMethod: "/api.StockService/CancelReservation",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(StockServiceServer).CancleReservation(ctx, req.(*CancleAReservation))
+		return srv.(StockServiceServer).CancelReservation(ctx, req.(*CancelAReservation))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -868,8 +868,8 @@ var StockService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _StockService_ShipReplacement_Handler,
 		},
 		{
-			MethodName: "CancleReservation",
-			Handler:    _StockService_CancleReservation_Handler,
+			MethodName: "CancelReservation",
+			Handler:    _StockService_CancelReservation_Handler,
 		},
 		{
 			MethodName: "NewItems",

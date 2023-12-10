@@ -93,7 +93,7 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	return &api.Empty{}, nil
 }
 
-func (orders *orders) CancelOrderRequest(ctx context.Context, request *api.CancelOrderRequest) (*api.Empty, error) {
+func (orders *orders) CancelOrder(ctx context.Context, request *api.CancelOrderRequest) (*api.Empty, error) {
 	defaultCancel := cancel{
 		false,
 		false,
@@ -109,6 +109,7 @@ func (orders *orders) CancelOrderRequest(ctx context.Context, request *api.Cance
 	if errCancelOrder != nil {
 		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrder)
 	}
+	print("[CANCEL ORDER]:\nAn Stock weitergeleitet\n ")
 	responseCancel := cancel{
 		response.Cancel,
 		false,
@@ -133,7 +134,7 @@ func cancelOrderStock(oderNr int32) (*api.CancelResponse, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
-	response, err := stockServiceClient.CancleReservation(ctx, &api.CancleAReservation{
+	response, err := stockServiceClient.CancelReservation(ctx, &api.CancelAReservation{
 		OrderNr: 1,
 	})
 

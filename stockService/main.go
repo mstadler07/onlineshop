@@ -28,6 +28,7 @@ type stock struct {
 }
 
 func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) (*api.Empty, error) {
+	print("[NEW ORDER]\n")
 	orderComplete := true
 	newArticles := request.Articles
 	for articleNrFromOrder, amountFromOrder := range newArticles {
@@ -39,21 +40,28 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 			//verfügbare map aktualiesieren
 			stock.available[articleNrFromOrder] = availableAmount
 			//Reservierte Ware in Map speichern
-			reservedArticleMap := make(map[int32]int32)
-			reservedArticleMap[articleNrFromOrder] = amountFromOrder
-			newReservedMap := make(map[int32]articles)
-			newReservedMap[request.OrderNr] = reservedArticleMap
-			stock.reserved = newReservedMap
+			if stock.reserved == nil {
+				reservedArticleMap := make(map[int32]int32)
+				reservedArticleMap[articleNrFromOrder] = amountFromOrder
+				newReservedMap := make(map[int32]articles)
+				newReservedMap[request.OrderNr] = reservedArticleMap
+				stock.reserved = newReservedMap
+			}
+			stock.reserved[request.OrderNr][articleNrFromOrder] = amountFromOrder
 		} else {
 			//wenn weniger da is als gebraucht ziehe verfügbare von gebrauchter ab
 			amountFromOrder -= availableAmount
 			//speicher reservierte Artikel
 			if availableAmount > 0 {
 				reservedArticleMap := make(map[int32]int32)
-				reservedArticleMap[articleNrFromOrder] = availableAmount
-				newReservedMap := make(map[int32]articles)
-				newReservedMap[request.OrderNr] = reservedArticleMap
-				stock.reserved = newReservedMap
+				reservedArticleMap[articleNrFromOrder] = amountFromOrder
+				if stock.reserved == nil {
+					newReservedMap := make(map[int32]articles)
+					newReservedMap[request.OrderNr] = reservedArticleMap
+					stock.reserved = newReservedMap
+				} else {
+					stock.reserved[request.OrderNr] = reservedArticleMap
+				}
 			}
 			//setze verfügbare auf 0
 			availableAmount := 0
@@ -64,12 +72,28 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 			//speicher fehlende in missing
 			missingArticleMap := make(map[int32]int32)
 			missingArticleMap[articleNrFromOrder] = amountFromOrder
-			newMissingMap := make(map[int32]articles)
-			newMissingMap[request.OrderNr] = missingArticleMap
-			stock.missing = newMissingMap
+			if stock.missing == nil {
+				newMissingMap := make(map[int32]articles)
+				newMissingMap[request.OrderNr] = missingArticleMap
+				stock.missing = newMissingMap
+			} else {
+				stock.missing[request.OrderNr] = missingArticleMap
+			}
 			orderComplete = false
 		}
 	}
+	printInventory(stock)
+	if orderComplete {
+		//verschicke an order service
+		println("Order verschicken implementieren\n")
+	} else {
+		fmt.Printf("Order mit NR %d muss noch auf Produkte warten\n", request.OrderNr)
+	}
+	return &api.Empty{}, nil
+}
+
+func printInventory(stock *stock) {
+	print("$[BESTAND]$\n")
 	print("[VERFÜGBARE PRODUKTE]:\n")
 	for availableArticleNr, articleAmount := range stock.available {
 		fmt.Printf("ArtNR: %d, Menge: %d\n", availableArticleNr, articleAmount)
@@ -86,13 +110,6 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 			fmt.Printf("OrderNR: %d, ArtNR: %d, Menge: %d\n", orderNr, missingArticleNr, missingAmount)
 		}
 	}
-	if orderComplete {
-		//verschicke an order service
-		println("Order verschicken implementieren\n")
-	} else {
-		fmt.Printf("Order mit NR %d muss noch auf Produkte warten\n", request.OrderNr)
-	}
-	return &api.Empty{}, nil
 }
 
 func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) (*api.Empty, error) {
@@ -144,15 +161,24 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 		fmt.Printf("Artikel %d, wurde mit %d Stück aufgefüllt", artNr, amount)
 
 	}
-
+	printInventory(stock)
 	return &api.Empty{}, nil
 }
 
-func (stock *stock) CancleReservation(ctx context.Context, request *api.CancleAReservation) (*api.CancelResponse, error) {
+func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAReservation) (*api.CancelResponse, error) {
+
+	//reserved in available hinzufügen
+	orderNr := request.OrderNr
+	reservedArticles := stock.reserved[orderNr]
+	for artNr, amount := range reservedArticles {
+		availableAmount := stock.available[artNr]
+		stock.available[artNr] = amount + availableAmount
+	}
 	delete(stock.missing, request.OrderNr)
 	delete(stock.reserved, request.OrderNr)
-	fmt.Printf("[CANCEL ORDER]")
-	fmt.Printf("Order %d wurde aus stock gelöscht", request.OrderNr)
+	fmt.Printf("[CANCEL ORDER]\n")
+	fmt.Printf("Order %d wurde aus stock gelöscht\n", request.OrderNr)
+	printInventory(stock)
 	return &api.CancelResponse{
 		Cancel: true,
 	}, nil
