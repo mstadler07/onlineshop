@@ -191,7 +191,7 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 	return &api.Empty{}, nil
 }
 
-func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAReservation) (*api.CancelResponse, error) {
+func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAReservation) (*api.Empty, error) {
 
 	//reserved in available hinzufügen
 	orderNr := request.OrderNr
@@ -205,8 +205,7 @@ func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAR
 	fmt.Printf("[CANCEL ORDER]\n")
 	fmt.Printf("Order %d wurde aus stock gelöscht\n", request.OrderNr)
 	printInventory(stock)
-	return &api.CancelResponse{
-		Cancel: true,
+	return &api.Empty{
 	}, nil
 }
 

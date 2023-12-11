@@ -114,7 +114,7 @@ message CancelResponse{
 service StockService {
     rpc NewOrder(NewShoppingCart) returns (Empty);
     rpc ShipReplacement(ReplacementReady) returns (Empty);
-    rpc CancelReservation(CancelAReservation) returns (CancelResponse);
+    rpc CancelReservation(CancelAReservation) returns (Empty);
     rpc NewItems(NewItemsToStock) returns (Empty);
 }
 

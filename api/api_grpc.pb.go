@@ -692,7 +692,7 @@ var ShipmentService_ServiceDesc = grpc.ServiceDesc{
 type StockServiceClient interface {
 	NewOrder(ctx context.Context, in *NewShoppingCart, opts ...grpc.CallOption) (*Empty, error)
 	ShipReplacement(ctx context.Context, in *ReplacementReady, opts ...grpc.CallOption) (*Empty, error)
-	CancelReservation(ctx context.Context, in *CancelAReservation, opts ...grpc.CallOption) (*CancelResponse, error)
+	CancelReservation(ctx context.Context, in *CancelAReservation, opts ...grpc.CallOption) (*Empty, error)
 	NewItems(ctx context.Context, in *NewItemsToStock, opts ...grpc.CallOption) (*Empty, error)
 }
 
@@ -722,8 +722,8 @@ func (c *stockServiceClient) ShipReplacement(ctx context.Context, in *Replacemen
 	return out, nil
 }
 
-func (c *stockServiceClient) CancelReservation(ctx context.Context, in *CancelAReservation, opts ...grpc.CallOption) (*CancelResponse, error) {
-	out := new(CancelResponse)
+func (c *stockServiceClient) CancelReservation(ctx context.Context, in *CancelAReservation, opts ...grpc.CallOption) (*Empty, error) {
+	out := new(Empty)
 	err := c.cc.Invoke(ctx, "/api.StockService/CancelReservation", in, out, opts...)
 	if err != nil {
 		return nil, err
@@ -746,7 +746,7 @@ func (c *stockServiceClient) NewItems(ctx context.Context, in *NewItemsToStock, 
 type StockServiceServer interface {
 	NewOrder(context.Context, *NewShoppingCart) (*Empty, error)
 	ShipReplacement(context.Context, *ReplacementReady) (*Empty, error)
-	CancelReservation(context.Context, *CancelAReservation) (*CancelResponse, error)
+	CancelReservation(context.Context, *CancelAReservation) (*Empty, error)
 	NewItems(context.Context, *NewItemsToStock) (*Empty, error)
 	mustEmbedUnimplementedStockServiceServer()
 }
@@ -761,7 +761,7 @@ func (UnimplementedStockServiceServer) NewOrder(context.Context, *NewShoppingCar
 func (UnimplementedStockServiceServer) ShipReplacement(context.Context, *ReplacementReady) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ShipReplacement not implemented")
 }
-func (UnimplementedStockServiceServer) CancelReservation(context.Context, *CancelAReservation) (*CancelResponse, error) {
+func (UnimplementedStockServiceServer) CancelReservation(context.Context, *CancelAReservation) (*Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CancelReservation not implemented")
 }
 func (UnimplementedStockServiceServer) NewItems(context.Context, *NewItemsToStock) (*Empty, error) {

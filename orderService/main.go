@@ -26,14 +26,8 @@ type orderInfo struct {
 	OrderList map[int32]int32
 }
 
-type cancel struct {
-	pay   bool
-	stock bool
-}
-
 type orders struct {
 	OrderStatus  []map[int32]orderInfo
-	CancelStatus map[int32]cancel
 	nats         *nats.Conn
 	api.UnimplementedOrderServiceServer
 }
@@ -94,31 +88,15 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 }
 
 func (orders *orders) CancelOrder(ctx context.Context, request *api.CancelOrderRequest) (*api.Empty, error) {
-	defaultCancel := cancel{
-		false,
-		false,
-	}
-	if orders.CancelStatus == nil {
-		cancelMap := make(map[int32]cancel)
-		cancelMap[request.OrderNr] = defaultCancel
-		orders.CancelStatus = cancelMap
-	} else {
-		orders.CancelStatus[request.OrderNr] = defaultCancel
-	}
-	response, errCancelOrder := cancelOrderStock(request.OrderNr)
+	_, errCancelOrder := cancelOrderStock(request.OrderNr)
 	if errCancelOrder != nil {
 		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrder)
 	}
 	print("[CANCEL ORDER]:\nAn Stock weitergeleitet\n ")
-	responseCancel := cancel{
-		response.Cancel,
-		false,
-	}
-	orders.CancelStatus[request.OrderNr] = responseCancel
 	return &api.Empty{}, nil
 }
 
-func cancelOrderStock(oderNr int32) (*api.CancelResponse, error) {
+func cancelOrderStock(oderNr int32) (*api.Empty, error) {
 	address, err := RedisClient.Get(context.TODO(), "service:stock").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)
@@ -134,11 +112,11 @@ func cancelOrderStock(oderNr int32) (*api.CancelResponse, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
-	response, err := stockServiceClient.CancelReservation(ctx, &api.CancelAReservation{
+	_, err = stockServiceClient.CancelReservation(ctx, &api.CancelAReservation{
 		OrderNr: 1,
 	})
 
-	return response, nil
+	return &api.Empty{}, nil
 }
 
 func newInvoice(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
