@@ -58,7 +58,7 @@ func main() {
 		time.Sleep(2 * time.Second)
 	}
 
-	newPaymentService, ctx, cancel, paymentConn := connectionPayment(redisDb)
+	newPaymentService, ctx, cancel, paymentConn := ConnectionPayment(redisDb)
 
 	// Pay Invoice that exists
 	_, err := newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 1})
@@ -147,7 +147,7 @@ func main() {
 	time.Sleep(2 * time.Second)
 }
 
-func connectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
+func ConnectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
 	paymentAddress, err := redisDb.Get(context.TODO(), "service:payment").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)
@@ -163,4 +163,25 @@ func connectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context
 	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 
 	return newPaymentService, ctx, cancel, paymentConn
+}
+
+func ConnectionShipment(redisDb *redis.Client) (api.ShipmentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
+	shipmentAddr, err := redisDb.Get(context.TODO(), "service:shipment").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+
+	shipmentConnection, err := grpc.Dial(
+		shipmentAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+
+	newShipmentService := api.NewShipmentServiceClient(shipmentConnection)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+
+	return newShipmentService, ctx, cancel, shipmentConnection
 }

@@ -62,7 +62,7 @@ func (inv *invoices) PayRefund(ctx context.Context, request *api.PayRefundReques
 	return &api.Empty{}, nil
 }
 
-func (inv *invoices) CancelInvoice(ctx context.Context, request *api.CancleInvoiceRequest) (*api.Empty, error) {
+func (inv *invoices) CancelInvoice(ctx context.Context, request *api.CancelInvoiceRequest) (*api.Empty, error) {
 	_, exists := inv.pendingInvoices[request.OrderId]
 	if exists {
 		delete(inv.pendingInvoices, request.OrderId)
@@ -73,7 +73,7 @@ func (inv *invoices) CancelInvoice(ctx context.Context, request *api.CancleInvoi
 	return &api.Empty{}, nil
 }
 
-func (inv *invoices) PayCanceled(ctx context.Context, request *api.PayCancledRequest) (*api.Empty, error) {
+func (inv *invoices) PayCanceled(ctx context.Context, request *api.PayCanceldRequest) (*api.Empty, error) {
 	_, exists := inv.pendingInvoices[request.OrderId]
 	if exists {
 
