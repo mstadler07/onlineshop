@@ -56,11 +56,15 @@ message PayRefundRequest{
 
 message PayInvoiceRequest{int32 invNr = 1;}
 
+message OrderShippedRequest{int32 orderNr = 1;}
+
 service PaymentService{
     rpc NewInvoice(NewInvoiceRequest) returns (Empty);
     rpc PayInvoice(PayInvoiceRequest) returns (Empty);
     rpc PayRefund(PayRefundRequest) returns (Empty);
     rpc CancelInvoice(CancleInvoiceRequest) returns (Empty);
+    rpc PayCanceled(PayCancledRequest) returns (Empty);
+    rpc OrderShipped(OrderShippedRequest) returns (Empty);
 }
 
 //ShipmentService
