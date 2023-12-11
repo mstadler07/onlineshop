@@ -103,15 +103,11 @@ func cancelOrderInvoice(oderNr int32, orders *orders) (*api.Empty, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
 
-	for _, orderMap := range orders.OrderStatus {
-		if orderMap[oderNr] != nil {
-			if orderMap[oderNr].Payed {
-				_, err = paymentServiceClient.PayCanceled(ctx, &api.PayCanceldRequest{OrderId: oderNr})
+	if orders.OrderStatus[oderNr].Payed {
+		_, err = paymentServiceClient.PayCanceled(ctx, &api.PayCanceldRequest{OrderId: oderNr})
 
-			} else {
-				_, err = paymentServiceClient.CancelInvoice(ctx, &api.CancelInvoiceRequest{OrderId: oderNr})
-			}
-		}
+	} else {
+		_, err = paymentServiceClient.CancelInvoice(ctx, &api.CancelInvoiceRequest{OrderId: oderNr})
 	}
 
 	if err != nil {
