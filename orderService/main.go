@@ -46,18 +46,16 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 	}
 	orders.OrderStatus[newOrderNr] = newOrderInfo
 	fmt.Print("[CURRENT ORDERS]\n")
-	for orderNr, value := range orders.OrderStatus {
-		for customerId, orderInfo := range value {
-			for article, amount := range orderInfo.OrderList {
-				if orderInfo.Complete && orderInfo.Payed {
-					fmt.Printf("Customer %d has Order %d, which is payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
-				} else if !orderInfo.Complete && orderInfo.Payed {
-					fmt.Printf("Customer %d has Order %d, which is payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
-				} else if orderInfo.Complete && !orderInfo.Payed {
-					fmt.Printf("Customer %d has Order %d, which is not payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
-				} else {
-					fmt.Printf("Customer %d has Order %d, which is not payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
-				}
+	for orderNr, orderInfo := range orders.OrderStatus {
+		for article, amount := range orderInfo.OrderList {
+			if orderInfo.Complete && orderInfo.Payed {
+				fmt.Printf("Customer %d has Order %d, which is payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+			} else if !orderInfo.Complete && orderInfo.Payed {
+				fmt.Printf("Customer %d has Order %d, which is payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+			} else if orderInfo.Complete && !orderInfo.Payed {
+				fmt.Printf("Customer %d has Order %d, which is not payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+			} else {
+				fmt.Printf("Customer %d has Order %d, which is not payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
 			}
 		}
 	}
