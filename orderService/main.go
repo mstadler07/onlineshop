@@ -18,6 +18,7 @@ import (
 )
 
 var RedisClient *redis.Client
+var lastOrderNr int32 = 0
 
 type orderInfo struct {
 	Complete  bool
@@ -27,22 +28,13 @@ type orderInfo struct {
 }
 
 type orders struct {
-	OrderStatus  []map[int32]orderInfo
-	nats         *nats.Conn
+	OrderStatus map[int32]orderInfo
+	nats        *nats.Conn
 	api.UnimplementedOrderServiceServer
 }
 
 func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest) (*api.Empty, error) {
 	customerId := getCID(request.CustomerID)
-
-	existingOrders := orders.OrderStatus
-	lastOrderNr := int32(0)
-	if len(existingOrders) >= 1 {
-		last := existingOrders[len(existingOrders)-1]
-		for orderNr := range last {
-			lastOrderNr = orderNr
-		}
-	}
 
 	// add order to orders
 	newOrderNr := lastOrderNr + 1
@@ -52,9 +44,7 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 		CID:       customerId,
 		OrderList: request.ArticlesOrders,
 	}
-	newOrderMap := make(map[int32]orderInfo)
-	newOrderMap[newOrderNr] = newOrderInfo
-	orders.OrderStatus = append(orders.OrderStatus, newOrderMap)
+	orders.OrderStatus[newOrderNr] = newOrderInfo
 	fmt.Print("[CURRENT ORDERS]\n")
 	for orderNr, value := range orders.OrderStatus {
 		for customerId, orderInfo := range value {
@@ -84,6 +74,7 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 		log.Fatalf("could not reach StockService.NewShoppingCart: %v", errNewOrder)
 	}
 
+	lastOrderNr = newOrderNr
 	return &api.Empty{}, nil
 }
 
@@ -93,6 +84,42 @@ func (orders *orders) CancelOrder(ctx context.Context, request *api.CancelOrderR
 		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrder)
 	}
 	print("[CANCEL ORDER]:\nAn Stock weitergeleitet\n ")
+
+	return &api.Empty{}, nil
+}
+
+func cancelOrderInvoice(oderNr int32, orders *orders) (*api.Empty, error) {
+	address, err := RedisClient.Get(context.TODO(), "service:payment").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+
+	paymentConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer paymentConn.Close()
+
+	paymentServiceClient := api.NewPaymentServiceClient(paymentConn)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+
+	for _, orderMap := range orders.OrderStatus {
+		if orderMap[oderNr] != nil {
+			if orderMap[oderNr].Payed {
+				_, err = paymentServiceClient.PayCanceled(ctx, &api.PayCanceldRequest{OrderId: oderNr})
+
+			} else {
+				_, err = paymentServiceClient.CancelInvoice(ctx, &api.CancelInvoiceRequest{OrderId: oderNr})
+			}
+		}
+	}
+
+	if err != nil {
+		log.Fatalf("could not reach PaymentService.NewInvoice: %v", err)
+	}
+
 	return &api.Empty{}, nil
 }
 
