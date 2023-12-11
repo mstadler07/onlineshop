@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"strconv"
 	"sync"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 
 var RedisClient *redis.Client
 var lastOrderNr int32 = 0
+var OrderStatus map[int32]orderInfo
 
 type orderInfo struct {
 	Complete  bool
@@ -29,7 +31,6 @@ type orderInfo struct {
 }
 
 type orders struct {
-	OrderStatus map[int32]orderInfo
 	nats        *nats.Conn
 	api.UnimplementedOrderServiceServer
 }
@@ -45,13 +46,13 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 		CID:       customerId,
 		OrderList: request.ArticlesOrders,
 	}
-	if orders.OrderStatus == nil {
+	if OrderStatus == nil {
 		newOrderStatusMap := make(map[int32]orderInfo)
-		orders.OrderStatus = newOrderStatusMap
+		OrderStatus = newOrderStatusMap
 	}
-	orders.OrderStatus[newOrderNr] = newOrderInfo
+	OrderStatus[newOrderNr] = newOrderInfo
 	fmt.Print("[CURRENT ORDERS]\n")
-	for orderNr, orderInfo := range orders.OrderStatus {
+	for orderNr, orderInfo := range OrderStatus {
 		for article, amount := range orderInfo.OrderList {
 			if orderInfo.Complete && orderInfo.Payed {
 				fmt.Printf("Customer %d has Order %d, which is payed and complete with article %d and amount %d\n", orderInfo.CID, orderNr, article, amount)
@@ -87,7 +88,7 @@ func (orders *orders) CancelOrder(ctx context.Context, request *api.CancelOrderR
 		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrderStock)
 	}
 	print("[CANCEL ORDER]:\nAn Stock weitergeleitet\n")
-	_, errCancelOrderPay := cancelOrderInvoice(request.OrderNr, orders)
+	_, errCancelOrderPay := cancelOrderInvoice(request.OrderNr)
 	if errCancelOrderPay != nil {
 		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrderPay)
 	}
@@ -96,7 +97,7 @@ func (orders *orders) CancelOrder(ctx context.Context, request *api.CancelOrderR
 	return &api.Empty{}, nil
 }
 
-func cancelOrderInvoice(oderNr int32, orders *orders) (*api.Empty, error) {
+func cancelOrderInvoice(oderNr int32) (*api.Empty, error) {
 	address, err := RedisClient.Get(context.TODO(), "service:payment").Result()
 	if err != nil {
 		log.Fatalf("error while trying to get the result %v", err)
@@ -113,7 +114,7 @@ func cancelOrderInvoice(oderNr int32, orders *orders) (*api.Empty, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
 
-	if orders.OrderStatus[oderNr].Payed {
+	if OrderStatus[oderNr].Payed {
 		_, err = paymentServiceClient.PayCanceled(ctx, &api.PayCanceldRequest{OrderId: oderNr})
 
 	} else {
@@ -272,8 +273,13 @@ func main() {
 	}
 
 	api.RegisterOrderServiceServer(s, &orders{nats: natsConnection})
-
 	subscription, err := natsConnection.Subscribe("log.invoicePayed", func(msg *nats.Msg) {
+		orderNr, _ := strconv.ParseInt(string(msg.Data), 10, 32)
+		orderNr32 := int32(orderNr)
+		orderInfo := OrderStatus[orderNr32]
+		orderInfo.Payed = true
+		OrderStatus[orderNr32].Payed = true
+
 		fmt.Printf("got message subject: %s\ndata: %s\n", msg.Subject, string(msg.Data))
 	})
 	if err != nil {
