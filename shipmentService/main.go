@@ -26,13 +26,22 @@ var waiting map[int32]int32
 var lastId int32
 
 func (s *shipmentServer) ShipOrder(ctx context.Context, request *api.ShipOrderRequest) (*api.Empty, error) {
+
+	newPaymentService, ctx, cancel, paymentConn := connectionPayment()
+	_, err := newPaymentService.OrderShipped(ctx, &api.OrderShippedRequest{OrderNr: request.OrderNr})
+	if err != nil {
+		log.Fatalf("could not reach ShipmentService.RetoureReplacement: %v", err)
+	}
+	defer cancel()
+	defer paymentConn.Close()
+
 	fmt.Printf("Order No. %d shipped successfully\n", request.OrderNr)
 	return &api.Empty{}, nil
 }
 
 func (s *shipmentServer) PayRefund(ctx context.Context, request *api.RetoureRefundRequest) (*api.Empty, error) {
 	fmt.Printf("Customer %d wants refund for item no. %d.\n", request.CustomerID, request.ArtNr)
-	newPaymentService, _, cancel, paymentConn := connectionPayment()
+	newPaymentService, ctx, cancel, paymentConn := connectionPayment()
 	_, err := newPaymentService.PayRefund(ctx, &api.PayRefundRequest{CustomerID: request.CustomerID, ArtNr: request.ArtNr})
 	if err != nil {
 		log.Fatalf("could not reach ShipmentService.RetoureReplacement: %v", err)

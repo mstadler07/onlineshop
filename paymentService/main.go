@@ -25,19 +25,18 @@ type invoices struct {
 }
 
 func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequest) (*api.Empty, error) {
-	toDelete := request.GetInvNr()
-
-	if _, exists := inv.pendingInvoices[toDelete]; exists {
-		delete(inv.pendingInvoices, toDelete)
-		fmt.Printf("Invoice %d was payed\n", toDelete)
+	invNr := request.GetInvNr()
+	if _, exists := inv.pendingInvoices[invNr]; exists {
+		fmt.Printf("Invoice %d was payed for in Payment Service. Amount: %d\n", invNr, inv.pendingInvoices[invNr])
 	} else {
-		fmt.Printf("Payment Service could not find invoice no. %d for paying", toDelete)
+		fmt.Printf("Payment Service could not find invoice no. %d", invNr)
 	}
 	return &api.Empty{}, nil
 }
 
 func (inv *invoices) NewInvoice(ctx context.Context, request *api.NewInvoiceRequest) (*api.Empty, error) {
 	sum := int32(0)
+	invNr := request.OrderNr
 	for article, quantity := range request.Articles {
 		sum += quantity * prices[article]
 	}
@@ -47,7 +46,7 @@ func (inv *invoices) NewInvoice(ctx context.Context, request *api.NewInvoiceRequ
 		inv.pendingInvoices = pendingInvoices
 	}
 
-	inv.pendingInvoices[request.OrderNr] = sum
+	inv.pendingInvoices[invNr] = sum
 
 	fmt.Print("[Invoices]:\n")
 
@@ -60,6 +59,43 @@ func (inv *invoices) NewInvoice(ctx context.Context, request *api.NewInvoiceRequ
 
 func (inv *invoices) PayRefund(ctx context.Context, request *api.PayRefundRequest) (*api.Empty, error) {
 	fmt.Printf("%d payed to customer %d\n", prices[request.ArtNr], request.CustomerID)
+	return &api.Empty{}, nil
+}
+
+func (inv *invoices) CancelInvoice(ctx context.Context, request *api.CancleInvoiceRequest) (*api.Empty, error) {
+	_, exists := inv.pendingInvoices[request.OrderId]
+	if exists {
+		delete(inv.pendingInvoices, request.OrderId)
+		fmt.Printf("Invoice no. %d canceled.\n", request.OrderId)
+	} else {
+		fmt.Printf("Invoice no. %d does not exist.\n", request.OrderId)
+	}
+	return &api.Empty{}, nil
+}
+
+func (inv *invoices) PayCanceled(ctx context.Context, request *api.PayCancledRequest) (*api.Empty, error) {
+	_, exists := inv.pendingInvoices[request.OrderId]
+	if exists {
+
+		fmt.Printf(
+			"Invoice no. %d canceled. Refund of %d was payed.\n",
+			request.OrderId,
+			inv.pendingInvoices[request.OrderId])
+		delete(inv.pendingInvoices, request.OrderId)
+	} else {
+		fmt.Printf("Invoice no. %d does not exist.\n", request.OrderId)
+	}
+	return &api.Empty{}, nil
+}
+
+func (inv *invoices) OrderShipped(ctx context.Context, request *api.OrderShippedRequest) (*api.Empty, error) {
+	invNr := request.OrderNr
+	if _, exists := inv.pendingInvoices[invNr]; exists {
+		delete(inv.pendingInvoices, invNr)
+		fmt.Printf("Invoice %d was deleted for in Payment Service.\n", invNr)
+	} else {
+		fmt.Printf("Payment Service could not find invoice no. %d", invNr)
+	}
 	return &api.Empty{}, nil
 }
 
