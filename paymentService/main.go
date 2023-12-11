@@ -29,11 +29,11 @@ func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequ
 	if _, exists := inv.pendingInvoices[invNr]; exists {
 		err := inv.nats.Publish("log.invoicePayed", []byte(fmt.Sprintf("%d", request.GetInvNr())))
 		if err != nil {
-			log.Print("cannot publish event")
+			log.Print("cannot publish event\n")
 		} else {
-			fmt.Printf("Ivoice %d was payed", request.GetInvNr())
-		}	
-		fmt.Printf("Invoice %d was payed for in Payment Service. Amount: %d\n", invNr, inv.pendingInvoices[invNr])
+			fmt.Printf("Ivoice %d was payed\n", request.GetInvNr())
+		}
+		//fmt.Printf("Invoice %d was payed for in Payment Service. Amount: %d\n", invNr, inv.pendingInvoices[invNr])
 	} else {
 		fmt.Printf("Payment Service could not find invoice no. %d\n", invNr)
 	}

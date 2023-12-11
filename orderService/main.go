@@ -270,7 +270,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer natsConnection.Close()
 
 	api.RegisterOrderServiceServer(s, &orders{nats: natsConnection})
 
@@ -285,7 +284,7 @@ func main() {
 		log.Fatal("cannot subscribe")
 	}
 	defer subscription.Unsubscribe() //nolint
-
+	defer natsConnection.Close()
 	var wc sync.WaitGroup
 	wc.Add(1)
 	wc.Wait()
