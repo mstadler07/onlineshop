@@ -27,9 +27,15 @@ type invoices struct {
 func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequest) (*api.Empty, error) {
 	invNr := request.GetInvNr()
 	if _, exists := inv.pendingInvoices[invNr]; exists {
+		err := inv.nats.Publish("log.invoicePayed", []byte(fmt.Sprintf("%d", request.GetInvNr())))
+		if err != nil {
+			log.Print("cannot publish event")
+		} else {
+			fmt.Printf("Ivoice %d was payed", request.GetInvNr())
+		}	
 		fmt.Printf("Invoice %d was payed for in Payment Service. Amount: %d\n", invNr, inv.pendingInvoices[invNr])
 	} else {
-		fmt.Printf("Payment Service could not find invoice no. %d", invNr)
+		fmt.Printf("Payment Service could not find invoice no. %d\n", invNr)
 	}
 	return &api.Empty{}, nil
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"sync"
 	"time"
 
 	"github.com/go-redis/redis/v8"
@@ -44,18 +45,22 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 		CID:       customerId,
 		OrderList: request.ArticlesOrders,
 	}
+	if orders.OrderStatus == nil {
+		newOrderStatusMap := make(map[int32]orderInfo)
+		orders.OrderStatus = newOrderStatusMap
+	}
 	orders.OrderStatus[newOrderNr] = newOrderInfo
 	fmt.Print("[CURRENT ORDERS]\n")
 	for orderNr, orderInfo := range orders.OrderStatus {
 		for article, amount := range orderInfo.OrderList {
 			if orderInfo.Complete && orderInfo.Payed {
-				fmt.Printf("Customer %d has Order %d, which is payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				fmt.Printf("Customer %d has Order %d, which is payed and complete with article %d and amount %d\n", orderInfo.CID, orderNr, article, amount)
 			} else if !orderInfo.Complete && orderInfo.Payed {
-				fmt.Printf("Customer %d has Order %d, which is payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				fmt.Printf("Customer %d has Order %d, which is payed and not complete with article %d and amount %d\n", orderInfo.CID, orderNr, article, amount)
 			} else if orderInfo.Complete && !orderInfo.Payed {
-				fmt.Printf("Customer %d has Order %d, which is not payed and complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				fmt.Printf("Customer %d has Order %d, which is not payed and complete with article %d and amount %d\n", orderInfo.CID, orderNr, article, amount)
 			} else {
-				fmt.Printf("Customer %d has Order %d, which is not payed and not complete with article %d and amount %d\n", customerId, orderNr, article, amount)
+				fmt.Printf("Customer %d has Order %d, which is not payed and not complete with article %d and amount %d\n", orderInfo.CID, orderNr, article, amount)
 			}
 		}
 	}
@@ -77,11 +82,16 @@ func (orders *orders) NewOrder(ctx context.Context, request *api.NewOrderRequest
 }
 
 func (orders *orders) CancelOrder(ctx context.Context, request *api.CancelOrderRequest) (*api.Empty, error) {
-	_, errCancelOrder := cancelOrderStock(request.OrderNr)
-	if errCancelOrder != nil {
-		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrder)
+	_, errCancelOrderStock := cancelOrderStock(request.OrderNr)
+	if errCancelOrderStock != nil {
+		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrderStock)
 	}
-	print("[CANCEL ORDER]:\nAn Stock weitergeleitet\n ")
+	print("[CANCEL ORDER]:\nAn Stock weitergeleitet\n")
+	_, errCancelOrderPay := cancelOrderInvoice(request.OrderNr, orders)
+	if errCancelOrderPay != nil {
+		log.Fatalf("could not reach StockService.CancleReservation: %v", errCancelOrderPay)
+	}
+	print("An Payment weitergeleitet\n ")
 
 	return &api.Empty{}, nil
 }
@@ -133,10 +143,12 @@ func cancelOrderStock(oderNr int32) (*api.Empty, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 	defer cancel()
-	_, err = stockServiceClient.CancelReservation(ctx, &api.CancelAReservation{
+	_, err1 := stockServiceClient.CancelReservation(ctx, &api.CancelAReservation{
 		OrderNr: 1,
 	})
-
+	if err1 != nil {
+		log.Fatalf("could not reach PaymentService.NewInvoice: %v", err)
+	}
 	return &api.Empty{}, nil
 }
 
@@ -265,4 +277,17 @@ func main() {
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)
 	}
+
+	subscription, err := natsConnection.Subscribe("log.invoicePayed", func(msg *nats.Msg) {
+		fmt.Printf("got message subject: %s\ndata: %s\n", msg.Subject, string(msg.Data))
+	})
+	if err != nil {
+		log.Fatal("cannot subscribe")
+	}
+	defer subscription.Unsubscribe() //nolint
+
+	var wc sync.WaitGroup
+	wc.Add(1)
+	wc.Wait()
+
 }
