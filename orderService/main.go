@@ -273,10 +273,6 @@ func main() {
 
 	api.RegisterOrderServiceServer(s, &orders{nats: natsConnection})
 
-	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
-		log.Fatalf("failed to serve: %v", err)
-	}
-
 	subscription, err := natsConnection.Subscribe("log.invoicePayed", func(msg *nats.Msg) {
 		fmt.Printf("got message subject: %s\ndata: %s\n", msg.Subject, string(msg.Data))
 	})
@@ -288,5 +284,9 @@ func main() {
 	var wc sync.WaitGroup
 	wc.Add(1)
 	wc.Wait()
+
+	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
+		log.Fatalf("failed to serve: %v", err)
+	}
 
 }

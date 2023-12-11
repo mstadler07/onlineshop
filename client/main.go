@@ -1,5 +1,5 @@
 package main
-
+/*
 import (
 	"context"
 	"flag"
@@ -185,3 +185,4 @@ func ConnectionShipment(redisDb *redis.Client) (api.ShipmentServiceClient, conte
 
 	return newShipmentService, ctx, cancel, shipmentConnection
 }
+*/
