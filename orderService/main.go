@@ -7,7 +7,6 @@ import (
 	"log"
 	"net"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/go-redis/redis/v8"
@@ -31,7 +30,7 @@ type orderInfo struct {
 }
 
 type orders struct {
-	nats        *nats.Conn
+	nats *nats.Conn
 	api.UnimplementedOrderServiceServer
 }
 
@@ -203,6 +202,7 @@ func newOrder(oderNr int32, orderList map[int32]int32) (*api.Empty, error) {
 	if err != nil {
 		log.Fatalf("could not reach StockService.NewShoppingCart: %v", err)
 	}
+	print("-----------------------------------------\n")
 
 	return &api.Empty{}, nil
 }
@@ -273,23 +273,56 @@ func main() {
 	}
 
 	api.RegisterOrderServiceServer(s, &orders{nats: natsConnection})
-	subscription, err := natsConnection.Subscribe("log.invoicePayed", func(msg *nats.Msg) {
+
+	subscriptionOrder, errOrder := natsConnection.Subscribe("log.orderComplete", func(msg *nats.Msg) {
 		orderNr, _ := strconv.ParseInt(string(msg.Data), 10, 32)
 		orderNr32 := int32(orderNr)
-		orderInfo := OrderStatus[orderNr32]
-		orderInfo.Payed = true
-		OrderStatus[orderNr32].Payed = true
 
-		fmt.Printf("got message subject: %s\ndata: %s\n", msg.Subject, string(msg.Data))
+		newOrderInfo := &orderInfo{}
+		if OrderStatus != nil {
+			newOrderInfo = &orderInfo{
+				Complete:  true,
+				Payed:     OrderStatus[orderNr32].Payed,
+				CID:       OrderStatus[orderNr32].CID,
+				OrderList: OrderStatus[orderNr32].OrderList,
+			}
+		}
+		OrderStatus[orderNr32] = *newOrderInfo
+
+		if OrderStatus[orderNr32].Payed && OrderStatus[orderNr32].Complete {
+			fmt.Printf("Schicke Order %d an Shippment\n", orderNr)
+		}
+	})
+	if errOrder != nil {
+		log.Fatal("cannot subscribe order")
+	}
+	defer subscriptionOrder.Unsubscribe() //nolint
+
+	subscriptionPayment, err := natsConnection.Subscribe("log.invoicePayed", func(msg *nats.Msg) {
+		orderNr, _ := strconv.ParseInt(string(msg.Data), 10, 32)
+		orderNr32 := int32(orderNr)
+
+		newOrderInfo := &orderInfo{}
+		if OrderStatus != nil {
+			newOrderInfo = &orderInfo{
+				Complete:  OrderStatus[orderNr32].Complete,
+				Payed:     true,
+				CID:       OrderStatus[orderNr32].CID,
+				OrderList: OrderStatus[orderNr32].OrderList,
+			}
+		}
+		OrderStatus[orderNr32] = *newOrderInfo
+
+		if OrderStatus[orderNr32].Payed && OrderStatus[orderNr32].Complete {
+			fmt.Printf("Schicke Order %d an Shippment\n", orderNr)
+		}
 	})
 	if err != nil {
-		log.Fatal("cannot subscribe")
+		log.Fatal("cannot subscribe payment")
 	}
-	defer subscription.Unsubscribe() //nolint
+
+	defer subscriptionPayment.Unsubscribe() //nolint
 	defer natsConnection.Close()
-	var wc sync.WaitGroup
-	wc.Add(1)
-	wc.Wait()
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)

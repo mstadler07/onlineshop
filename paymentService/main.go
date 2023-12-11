@@ -16,7 +16,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-var prices = []int32{10, 20, 30}
+var prices = []int32{10, 20, 30, 40}
 
 type invoices struct {
 	pendingInvoices map[int32]int32
@@ -29,7 +29,7 @@ func (inv *invoices) PayInvoice(ctx context.Context, request *api.PayInvoiceRequ
 	if _, exists := inv.pendingInvoices[invNr]; exists {
 		err := inv.nats.Publish("log.invoicePayed", []byte(fmt.Sprintf("%d", request.GetInvNr())))
 		if err != nil {
-			log.Print("cannot publish event\n")
+			log.Print("cannot publish invoicePayed\n")
 		} else {
 			fmt.Printf("Ivoice %d was payed\n", request.GetInvNr())
 		}

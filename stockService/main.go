@@ -29,7 +29,7 @@ type stock struct {
 
 func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) (*api.Empty, error) {
 	print("[NEW ORDER]\n")
-	orderComplete := true
+	orderCompleteBool := true
 	newArticles := request.Articles
 	for articleNrFromOrder, amountFromOrder := range newArticles {
 		availableAmount := stock.available[articleNrFromOrder]
@@ -47,7 +47,14 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 				newReservedMap[request.OrderNr] = reservedArticleMap
 				stock.reserved = newReservedMap
 			}
-			stock.reserved[request.OrderNr][articleNrFromOrder] = amountFromOrder
+			if stock.reserved[request.OrderNr][articleNrFromOrder] == 0 {
+				reservedArticleMap := make(map[int32]int32)
+				reservedArticleMap[articleNrFromOrder] = amountFromOrder
+				newReservedMap := make(map[int32]articles)
+				newReservedMap[request.OrderNr] = reservedArticleMap
+			} else {
+				stock.reserved[request.OrderNr][articleNrFromOrder] = amountFromOrder
+			}
 		} else {
 			//wenn weniger da is als gebraucht ziehe verfügbare von gebrauchter ab
 			amountFromOrder -= availableAmount
@@ -79,13 +86,18 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 			} else {
 				stock.missing[request.OrderNr] = missingArticleMap
 			}
-			orderComplete = false
+			orderCompleteBool = false
 		}
+
 	}
 	printInventory(stock)
-	if orderComplete {
-		//verschicke an order service
-		println("Order verschicken implementieren\n")
+	if orderCompleteBool {
+		delete(stock.missing, request.OrderNr)
+		delete(stock.reserved, request.OrderNr)
+
+		orderComplete(request.OrderNr, stock)
+		fmt.Printf("Keine Artikel von Order %d fehlen.\n", request.OrderNr)
+		fmt.Printf("Order %d wurde verschickt\n", request.OrderNr)
 	} else {
 		fmt.Printf("Order mit NR %d muss noch auf Produkte warten\n", request.OrderNr)
 	}
@@ -93,7 +105,7 @@ func (stock *stock) NewOrder(ctx context.Context, request *api.NewShoppingCart) 
 }
 
 func printInventory(stock *stock) {
-	print("$[BESTAND]$\n")
+	print("-----------------------------------------\n")
 	print("[VERFÜGBARE PRODUKTE]:\n")
 	for availableArticleNr, articleAmount := range stock.available {
 		fmt.Printf("ArtNR: %d, Menge: %d\n", availableArticleNr, articleAmount)
@@ -110,6 +122,7 @@ func printInventory(stock *stock) {
 			fmt.Printf("OrderNR: %d, ArtNR: %d, Menge: %d\n", orderNr, missingArticleNr, missingAmount)
 		}
 	}
+	print("-----------------------------------------\n")
 }
 
 func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) (*api.Empty, error) {
@@ -147,10 +160,10 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 									newArticles := make(map[int32]int32)
 									newArticles[missingArticleNr] = missingAmount
 									stock.reserved[orderNr] = newArticles
-									
+
 								} else {
-								articleMap[missingArticleNr] = missingAmount
-								stock.reserved[orderNr] = articleMap
+									articleMap[missingArticleNr] = missingAmount
+									stock.reserved[orderNr] = articleMap
 								}
 							} else {
 								stock.reserved[orderNr][missingArticleNr] += missingAmount
@@ -159,6 +172,11 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 						fmt.Printf("In der Order %d wurde der Artikel %d mit vollständiger Menge %d reserviert\n", orderNr, artNr, missingAmount)
 					} else if artNr == missingArticleNr && missingAmount > amount {
 						stock.missing[orderNr][missingArticleNr] -= amount
+						if stock.reserved[orderNr][missingArticleNr] == 0 {
+							newReservedArticle := make(map[int32]int32)
+							newReservedArticle[missingArticleNr] = missingAmount
+							stock.reserved[orderNr] = newReservedArticle
+						}
 						stock.reserved[orderNr][missingArticleNr] += missingAmount
 						amount = 0
 						fmt.Printf("In der Order %d wurde der Artikel %d mit der Menge %d reserviert\n", orderNr, artNr, missingAmount)
@@ -167,13 +185,14 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 						if len(articles) == 0 {
 							delete(stock.missing, orderNr)
 							delete(stock.reserved, orderNr)
+
+							orderComplete(orderNr, stock)
 							fmt.Printf("Keine Artikel von Order %d fehlen.\n", orderNr)
 							fmt.Printf("Order %d wurde verschickt\n", orderNr)
-							//schicken
 						}
 					} else {
+						orderComplete(orderNr, stock)
 						fmt.Printf("Keine Artikel von Order %d fehlen.\n", orderNr)
-						//schicken
 					}
 				}
 			}
@@ -183,12 +202,27 @@ func (stock *stock) NewItems(ctx context.Context, request *api.NewItemsToStock) 
 		print("[ARTIKEL AUFFÜLLUNG]:\n")
 		currentAvailableAmountArt := stock.available[artNr]
 		newAvailableAmountArt := currentAvailableAmountArt + amount
+		if stock.available == nil {
+			newAvailable := make(map[int32]int32)
+			stock.available = newAvailable
+		}
 		stock.available[artNr] = newAvailableAmountArt
 		fmt.Printf("Artikel %d, wurde mit %d Stück aufgefüllt\n", artNr, amount)
 
 	}
+	
 	printInventory(stock)
 	return &api.Empty{}, nil
+}
+
+func orderComplete(orderNr int32, stock *stock) {
+	err := stock.nats.Publish("log.orderComplete", []byte(fmt.Sprintf("%d", orderNr)))
+	if err != nil {
+		log.Print("cannot publish orderComplete\n")
+	} else {
+
+		fmt.Printf("Order with OrderNr: %d was completed\n", orderNr)
+	}
 }
 
 func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAReservation) (*api.Empty, error) {
@@ -205,8 +239,7 @@ func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAR
 	fmt.Printf("[CANCEL ORDER]\n")
 	fmt.Printf("Order %d wurde aus stock gelöscht\n", request.OrderNr)
 	printInventory(stock)
-	return &api.Empty{
-	}, nil
+	return &api.Empty{}, nil
 }
 
 func main() {

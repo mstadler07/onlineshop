@@ -27,9 +27,9 @@ type inventory struct {
 
 func (inventory *inventory) NewItems(ctx context.Context, request *api.NewItemsToSupplier) (*api.Empty, error) {
 	fmt.Print("[Neue Ware angekommen]:\n")
+	newItemsMap := make(map[int32]int32)
 	for artNr, amount := range request.NewItems {
 		if inventory.newItems == nil {
-			newItemsMap := make(map[int32]int32)
 			newItemsMap[artNr] = amount
 			inventory.newItems = newItemsMap
 		} else {
@@ -38,6 +38,7 @@ func (inventory *inventory) NewItems(ctx context.Context, request *api.NewItemsT
 		fmt.Printf("Art: %d, Menge: %d\n", artNr, amount)
 	}
 	newItemsToStock(inventory)
+	inventory.newItems = newItemsMap
 	return &api.Empty{}, nil
 }
 
@@ -66,6 +67,7 @@ func newItemsToStock(inventory *inventory) {
 		log.Fatalf("could not place NewOrder with StockService: %v", err)
 	}
 	fmt.Printf("New Items weitergeschickt an Stock Service\n")
+	print("-----------------------------------------\n")
 
 	time.Sleep(5 * time.Second)
 }

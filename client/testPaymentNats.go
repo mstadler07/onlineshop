@@ -1,5 +1,5 @@
 package main
-
+/*
 import (
 	"context"
 	"flag"
@@ -60,3 +60,4 @@ func ConnectionPayment_2(redisDb *redis.Client) (api.PaymentServiceClient, conte
 
 	return newPaymentService, ctx, cancel, paymentConn
 }
+*/

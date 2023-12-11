@@ -1,5 +1,5 @@
 package main
-/*
+
 import (
 	"context"
 	"flag"
@@ -23,6 +23,44 @@ func main() {
 		Password: "",
 	})
 
+	//NEUE ARTIKEL
+	//ARTIKEL 1 MENGE 4
+	//Adresse des gRPC-Dienstes
+	serviceAddressSupplier, err := redisDb.Get(context.TODO(), "service:supplier").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+	//Baut Verbindung zu einem gRPC-Dienst her
+	clientConnSupplier, err := grpc.Dial(serviceAddressSupplier, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer clientConnSupplier.Close()
+
+	newSupplierService := api.NewSupplierServiceClient(clientConnSupplier)
+
+	ctxSup, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	newItems := make(map[int32]int32)
+	newItems[1] = 4
+	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
+		NewItems: newItems,
+	})
+	if err != nil {
+		log.Fatalf("could not place NewItems with SupplierService: %v", err)
+	}
+	log.Printf("New Items ArtNr: %d amount %d", 1, 4)
+
+	time.Sleep(2 * time.Second)
+	delete(newItems, 1)
+
+	//LOSSCHICKEN VON 3 ORDERS + 3 NEUE CUSTOMERS
+	//ORDER 1 Artikel 3 MENGE 1 WIRD GECANCELT
+	//ORDER 2 Artikel 1 MENGE 2 WIRD DIREKT GESCHICKT
+	//ORDER 3:
+	// WARTET AUF Artikel 0 MENGE 1
+	// Artikel 1 MENGE 2
+	// WARTET Artikel 2 MENGE 3
 	loops := 3
 	for i := 0; i < loops; i++ {
 
@@ -44,7 +82,16 @@ func main() {
 		defer cancel()
 
 		einkaufszettel := make(map[int32]int32)
-		einkaufszettel[int32(1*i)] = int32(i + 1)
+		if i == 0 {
+			einkaufszettel[int32(3)] = int32(i + 1)
+		} else {
+			einkaufszettel[int32(1*i)] = int32(i + 1)
+		}
+		if i == 2 {
+			einkaufszettel[0] = 1
+			einkaufszettel[1] = 2
+			einkaufszettel[2] = 3
+		}
 
 		_, err = newOrderService.NewOrder(ctx, &api.NewOrderRequest{
 			CustomerID:     int32(i + 1),
@@ -53,34 +100,76 @@ func main() {
 		if err != nil {
 			log.Fatalf("could not place NewOrder with OrderService: %v", err)
 		}
-		log.Printf("Order aufgegeben")
+		log.Printf("Order %d aufgegeben", i+1)
 
 		time.Sleep(2 * time.Second)
 	}
 
+	//ARTIKEL 0 WIRD MIT MENGE 1 AUFGEFÜLLT
+	//ARTIKEL 2 WIRD MIT MENGE 3 AUFGEFÜLLT
+	//DAMIT ORDER 3 GESCHICKT WERDEN KANN
+	serviceAddressSupplier, err = redisDb.Get(context.TODO(), "service:supplier").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+	//Baut Verbindung zu einem gRPC-Dienst her
+	clientConnSupplier, err = grpc.Dial(serviceAddressSupplier, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer clientConnSupplier.Close()
+
+	newSupplierService = api.NewSupplierServiceClient(clientConnSupplier)
+
+	ctxSup, cancel = context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	newItems = make(map[int32]int32)
+	newItems[0] = 1
+	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
+		NewItems: newItems,
+	})
+	if err != nil {
+		log.Fatalf("could not place NewItems with SupplierService: %v", err)
+	}
+	log.Printf("New Items ArtNr: %d amount %d", 0, 1)
+	newItems[2] = 3
+	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
+		NewItems: newItems,
+	})
+	if err != nil {
+		log.Fatalf("could not place NewItems with SupplierService: %v", err)
+	}
+	log.Printf("New Items ArtNr: %d amount %d", 2, 3)
+
+	//RECHNUNG 2 BEZAHLEN AN PAYMENT SCHICKEN
+	//RECHNUNG 3 BEZHALEN AN PAYMENT SCHICKEN
 	newPaymentService, ctx, cancel, paymentConn := ConnectionPayment(redisDb)
 
 	// Pay Invoice that exists
-	_, err := newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 1})
-	if err != nil {
+	_, errPay := newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 2})
+	if errPay != nil {
 		log.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 	}
-	log.Printf("Order 1 asking for paying")
+	log.Printf("Order 2 asking for paying")
 	time.Sleep(2 * time.Second)
-
-	// Pay Invoice that does not exist
-	_, err = newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 8})
-	if err != nil {
-		log.Fatalf("could reach PaymentService.PayInvoice %v", err)
-	}
-	log.Printf("Order 1 asking for paying")
 
 	defer cancel()
 	defer paymentConn.Close()
 
+	newPaymentService, ctx, cancel, paymentConn = ConnectionPayment(redisDb)
+
+	// Pay Invoice that exists
+	_, errPay = newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 3})
+	if errPay != nil {
+		log.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
+	}
+	log.Printf("Order 3 asking for paying")
 	time.Sleep(2 * time.Second)
 
-	//CANCEL ORDER
+	defer cancel()
+	defer paymentConn.Close()
+
+	//CANCEL ORDER 1
 	//Adresse des gRPC-Dienstes
 	serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
 	if err != nil {
@@ -108,43 +197,6 @@ func main() {
 
 	time.Sleep(2 * time.Second)
 
-	//NEW ITEMS
-	//Adresse des gRPC-Dienstes
-	serviceAddressSupplier, err := redisDb.Get(context.TODO(), "service:supplier").Result()
-	if err != nil {
-		log.Fatalf("error while trying to get the result %v", err)
-	}
-	//Baut Verbindung zu einem gRPC-Dienst her
-	clientConnSupplier, err := grpc.Dial(serviceAddressSupplier, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
-	if err != nil {
-		log.Fatalf("did not connect: %v", err)
-	}
-	defer clientConn.Close()
-
-	newSupplierService := api.NewSupplierServiceClient(clientConnSupplier)
-
-	ctxSup, cancel := context.WithTimeout(context.Background(), 13*time.Second)
-	defer cancel()
-	newItems := make(map[int32]int32)
-	newItems[1] = 2
-	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
-		NewItems: newItems,
-	})
-	if err != nil {
-		log.Fatalf("could not place NewItems with SupplierService: %v", err)
-	}
-	log.Printf("New Items ArtNr: %d amount %d", 1, 2)
-	time.Sleep(2 * time.Second)
-	delete(newItems, 1)
-	newItems[2] = 3
-	_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
-		NewItems: newItems,
-	})
-	if err != nil {
-		log.Fatalf("could not place NewItems with SupplierService: %v", err)
-	}
-	log.Printf("New Items ArtNr: %d amount %d", 2, 3)
-	time.Sleep(2 * time.Second)
 }
 
 func ConnectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
@@ -185,4 +237,3 @@ func ConnectionShipment(redisDb *redis.Client) (api.ShipmentServiceClient, conte
 
 	return newShipmentService, ctx, cancel, shipmentConnection
 }
-*/
