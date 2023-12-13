@@ -333,9 +333,11 @@ func main() {
 				available[artNr] -= 1
 				sendReplacement(retId)
 				fmt.Printf("Retoure: %d mit Artikel %d wurde an Shipment geschickt\n", retId, artNr)
+				print("-----------------------------------------\n")
 				print("[VERFÜGBARE PRODUKTE]:\n")
 				for availableArticleNr, articleAmount := range available {
 					fmt.Printf("ArtNR: %d, Menge: %d\n", availableArticleNr, articleAmount)
+					print("-----------------------------------------\n")
 				}
 			} else {
 				if retoure == nil {
