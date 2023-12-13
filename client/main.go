@@ -197,6 +197,44 @@ func main() {
 
 	time.Sleep(2 * time.Second)
 
+	//PAY REFUND
+	shipmentAddr, err := redisDb.Get(context.TODO(), "service:shipment").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result %v", err)
+	}
+	//Baut Verbindung zu einem gRPC-Dienst her
+	shipmentConn, err := grpc.Dial(shipmentAddr, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer clientConn.Close()
+
+	newShipmentService := api.NewShipmentServiceClient(shipmentConn)
+
+	ctxSh, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	artNr := 2
+	customerId := 3
+	_, err = newShipmentService.PayRefund(ctxSh, &api.RetoureRefundRequest{
+		ArtNr:      int32(artNr),
+		CustomerID: int32(customerId),
+	})
+	if err != nil {
+		log.Fatalf("could not place PayRefund with Shipment: %v", err)
+	}
+	log.Printf("Order %d pay refund", orderNr)
+	time.Sleep(2 * time.Second)
+	artNr = 1
+	_, err = newShipmentService.RetoureReplacement(ctxSh, &api.RetoureReplacementRequest{
+		ArtNr:      int32(artNr),
+		CustomerID: int32(customerId),
+	})
+	if err != nil {
+		log.Fatalf("could not place PayRefund with Shipment: %v", err)
+	}
+	log.Printf("Order %d pay refund", orderNr)
+	time.Sleep(2 * time.Second)
+
 }
 
 func ConnectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {

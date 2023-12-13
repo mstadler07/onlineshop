@@ -290,6 +290,7 @@ func main() {
 		OrderStatus[orderNr32] = *newOrderInfo
 
 		if OrderStatus[orderNr32].Payed && OrderStatus[orderNr32].Complete {
+			delete(OrderStatus, orderNr32)
 			shipOrder(orderNr32)
 			fmt.Printf("Order %d an Shippment geschickt\n", orderNr)
 		}
@@ -315,6 +316,7 @@ func main() {
 		OrderStatus[orderNr32] = *newOrderInfo
 
 		if OrderStatus[orderNr32].Payed && OrderStatus[orderNr32].Complete {
+			delete(OrderStatus, orderNr32)
 			shipOrder(orderNr32)
 			fmt.Printf("Order %d an Shippment geschickt\n", orderNr)
 		}

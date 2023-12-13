@@ -4,15 +4,17 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"github.com/go-redis/redis/v8"
-	"github.com/nats-io/nats.go"
-	"google.golang.org/grpc/credentials/insecure"
 	"log"
 	"net"
 	"time"
 
-	"google.golang.org/grpc"
+	"github.com/go-redis/redis/v8"
+	"github.com/nats-io/nats.go"
+	"google.golang.org/grpc/credentials/insecure"
+
 	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
+
+	"google.golang.org/grpc"
 )
 
 var RedisClient *redis.Client
@@ -27,8 +29,8 @@ var lastId int32
 
 func (s *shipmentServer) ShipOrder(ctx context.Context, request *api.ShipOrderRequest) (*api.Empty, error) {
 
-	newPaymentService, ctx, cancel, paymentConn := connectionPayment()
-	_, err := newPaymentService.OrderShipped(ctx, &api.OrderShippedRequest{OrderNr: request.OrderNr})
+	newPaymentService, ctxPay, cancel, paymentConn := connectionPayment()
+	_, err := newPaymentService.OrderShipped(ctxPay, &api.OrderShippedRequest{OrderNr: request.OrderNr})
 	if err != nil {
 		log.Fatalf("could not reach ShipmentService.RetoureReplacement: %v", err)
 	}
@@ -40,9 +42,9 @@ func (s *shipmentServer) ShipOrder(ctx context.Context, request *api.ShipOrderRe
 }
 
 func (s *shipmentServer) PayRefund(ctx context.Context, request *api.RetoureRefundRequest) (*api.Empty, error) {
-	fmt.Printf("Customer %d wants refund for item no. %d.\n", request.CustomerID, request.ArtNr)
-	newPaymentService, ctx, cancel, paymentConn := connectionPayment()
-	_, err := newPaymentService.PayRefund(ctx, &api.PayRefundRequest{CustomerID: request.CustomerID, ArtNr: request.ArtNr})
+	fmt.Printf("Customer %d wants refund for article no. %d.\n", request.CustomerID, request.ArtNr)
+	newPaymentService, ctxPay, cancel, paymentConn := connectionPayment()
+	_, err := newPaymentService.PayRefund(ctxPay, &api.PayRefundRequest{CustomerID: request.CustomerID, ArtNr: request.ArtNr})
 	if err != nil {
 		log.Fatalf("could not reach ShipmentService.RetoureReplacement: %v", err)
 	}
@@ -55,11 +57,11 @@ func (s *shipmentServer) PayRefund(ctx context.Context, request *api.RetoureRefu
 
 func (s *shipmentServer) RetoureReplacement(ctx context.Context, request *api.RetoureReplacementRequest) (*api.Empty, error) {
 	waiting[lastId] = request.ArtNr
-	fmt.Printf("Waiting for replacement of item no. %d. replacement id: %d\n", request.ArtNr, lastId)
-	lastId += 1
-	err := s.nats.Publish("log.replacements", []byte(fmt.Sprintf("Customer %d wants replacement for %d",
-		request.CustomerID,
+	fmt.Printf("Waiting for replacement of article no. %d. replacement id: %d\n", request.ArtNr, lastId)
+	err := s.nats.Publish("log.replacements", []byte(fmt.Sprintf("%d,%d",
+		lastId,
 		request.ArtNr)))
+	lastId += 1
 	if err != nil {
 		log.Print("cannot publish replacement event")
 	}

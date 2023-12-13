@@ -98,7 +98,7 @@ func (inv *invoices) OrderShipped(ctx context.Context, request *api.OrderShipped
 	invNr := request.OrderNr
 	if _, exists := inv.pendingInvoices[invNr]; exists {
 		delete(inv.pendingInvoices, invNr)
-		fmt.Printf("Invoice %d was deleted for in Payment Service.\n", invNr)
+		fmt.Printf("Invoice %d was deleted in Payment Service.\n", invNr)
 	} else {
 		fmt.Printf("Payment Service could not find invoice no. %d", invNr)
 	}
