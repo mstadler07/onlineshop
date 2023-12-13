@@ -290,7 +290,8 @@ func main() {
 		OrderStatus[orderNr32] = *newOrderInfo
 
 		if OrderStatus[orderNr32].Payed && OrderStatus[orderNr32].Complete {
-			fmt.Printf("Schicke Order %d an Shippment\n", orderNr)
+			shipOrder(orderNr32)
+			fmt.Printf("Order %d an Shippment geschickt\n", orderNr)
 		}
 	})
 	if errOrder != nil {
@@ -314,7 +315,8 @@ func main() {
 		OrderStatus[orderNr32] = *newOrderInfo
 
 		if OrderStatus[orderNr32].Payed && OrderStatus[orderNr32].Complete {
-			fmt.Printf("Schicke Order %d an Shippment\n", orderNr)
+			shipOrder(orderNr32)
+			fmt.Printf("Order %d an Shippment geschickt\n", orderNr)
 		}
 	})
 	if err != nil {
@@ -326,6 +328,30 @@ func main() {
 
 	if err := s.Serve(lis); err != nil { // Serve() blockiert!!!
 		log.Fatalf("failed to serve: %v", err)
+	}
+
+}
+func shipOrder(orderNr int32) {
+	address, err := RedisClient.Get(context.TODO(), "service:shipment").Result()
+	if err != nil {
+		log.Fatalf("error while trying to get the result of CustomerService %v", err)
+	}
+
+	shipmentConn, err := grpc.Dial(address, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+	if err != nil {
+		log.Fatalf("did not connect: %v", err)
+	}
+	defer shipmentConn.Close()
+
+	shipmentServiceClient := api.NewShipmentServiceClient(shipmentConn)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+	defer cancel()
+	_, err = shipmentServiceClient.ShipOrder(ctx, &api.ShipOrderRequest{
+		OrderNr: orderNr,
+	})
+	if err != nil {
+		log.Fatalf("could not reach CustomerService.CustomerExists: %v", err)
 	}
 
 }

@@ -221,7 +221,7 @@ func orderComplete(orderNr int32, stock *stock) {
 	if err != nil {
 		log.Print("cannot publish orderComplete\n")
 	} else {
-		fmt.Printf("Order %d wurde verschickt\n", orderNr)
+		fmt.Printf("Order %d vollständig an Order verschickt\n", orderNr)
 	}
 }
 
