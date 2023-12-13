@@ -337,8 +337,8 @@ func main() {
 				print("[VERFÜGBARE PRODUKTE]:\n")
 				for availableArticleNr, articleAmount := range available {
 					fmt.Printf("ArtNR: %d, Menge: %d\n", availableArticleNr, articleAmount)
-					print("-----------------------------------------\n")
 				}
+				print("-----------------------------------------\n")
 			} else {
 				if retoure == nil {
 					retoure = make(map[int32]int32)
