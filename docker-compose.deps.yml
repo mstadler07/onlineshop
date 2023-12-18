@@ -11,3 +11,8 @@ services:
         image: nats
         ports:
             - 4222:4222
+
+    customer: # Hier fügen Sie Ihren neuen Service hinzu
+        build: ./docker/customer
+        ports:
+            - 50056:50056
