@@ -1,20 +1,55 @@
 version: "3"
 
 services:
+    nats:
+        image: nats
+        ports:
+            - 4222:4222
     redis:
         image: redis:alpine
         environment:
             - ALLOW_EMPTY_PASSWORD=yes
         ports:
             - 6379:6379
-    nats:
-        image: nats
-        ports:
-            - 4222:4222
 
-    customer: # Hier fügen Sie Ihren neuen Service hinzu
+    customer: 
         build:
             context: .
             dockerfile: ./docker/customer.dockerfile
         ports:
             - 50056:50056
+
+    payment: 
+        build:
+            context: .
+            dockerfile: ./docker/payment.dockerfile
+        ports:
+            - 50058:50058
+    
+    order: 
+        build:
+            context: .
+            dockerfile: ./docker/order.dockerfile
+        ports:
+            - 50057:50057
+
+    shipment: 
+        build:
+            context: .
+            dockerfile: ./docker/shipment.dockerfile
+        ports:
+            - 50060:50060
+
+    stock: 
+        build:
+            context: .
+            dockerfile: ./docker/stock.dockerfile
+        ports:
+            - 50059:50059
+
+    supplier: 
+        build:
+            context: .
+            dockerfile: ./docker/supplier.dockerfile
+        ports:
+            - 50051:50051

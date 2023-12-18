@@ -1,8 +1,55 @@
 stages:
-    - lint
+  - test
+  - docker
+  - run
 
 lint:
-    image: gitlab.lrz.de:5005/hm/dockerhub/golangci/golangci-lint
-    stage: lint
+  image: gitlab.lrz.de:5005/hm/dockerhub/golangci/golangci-lint:latest
+  stage: test
+  script:
+    - golangci-lint run
+
+docker-image:
+    image:
+        name: gitlab.lrz.de:5005/hm/dockerhub/kaniko-project/executor:debug
+        entrypoint: [ "" ]
+    stage: docker
     script:
-        - golangci-lint run
+        - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+        - /kaniko/executor --context $CI_PROJECT_DIR --dockerfile $CI_PROJECT_DIR/docker/Dockerfile.$NAME --destination $CI_REGISTRY_IMAGE/$TYPE/$NAME:$CI_COMMIT_TAG --destination $CI_REGISTRY_IMAGE/$TYPE/$NAME:latest
+    parallel:
+      matrix:
+        - NAME: "customer"
+          TYPE: "service"
+        - NAME: "order"
+          TYPE: "service"
+        - NAME: "payment"
+          TYPE: "service"
+        - NAME: "shipment"
+          TYPE: "service"
+        - NAME: "stock"
+          TYPE: "service"
+        - NAME: "supplier"
+          TYPE: "service"
+        - NAME: "client"
+          TYPE: "client"
+
+szenario:
+  stage: run
+  image: gitlab.lrz.de:5005/hm/dockerhub/docker/compose:latest
+  services:
+    - name: gitlab.lrz.de:5005/hm/dockerhub/docker:dind
+      alias: thedockerhost
+      entrypoint: ["dockerd-entrypoint.sh", "--tls=false"]
+  variables:
+    DOCKER_HOST: tcp://thedockerhost:2375/
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker-compose -f docker/docker-compose.1.yaml -f docker/docker-compose.2.yaml -f docker/docker-compose.3.yaml -f docker/docker-compose.4.yaml -f docker/docker-compose.5.yaml pull
+    - docker-compose -f docker/docker-compose.1.yaml up --abort-on-container-exit --exit-code-from=client
+    - docker-compose -f docker/docker-compose.2.yaml up --abort-on-container-exit --exit-code-from=client
+    - docker-compose -f docker/docker-compose.3.yaml up --abort-on-container-exit --exit-code-from=client
+    - docker-compose -f docker/docker-compose.4.yaml up --abort-on-container-exit --exit-code-from=client
+    - docker-compose -f docker/docker-compose.5.yaml up --abort-on-container-exit --exit-code-from=client
