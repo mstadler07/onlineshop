@@ -13,6 +13,6 @@ services:
             - 4222:4222
 
     customer: # Hier fügen Sie Ihren neuen Service hinzu
-        build: ./docker/customer
+        build: ./docker
         ports:
             - 50056:50056
