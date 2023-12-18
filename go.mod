@@ -1,6 +1,6 @@
 module vss/semester/ob-23ws/blatt-2/blatt2-grp23.git
 
-go 1.21.4
+go 1.21.3
 
 require (
 	github.com/go-redis/redis/v8 v8.11.5
