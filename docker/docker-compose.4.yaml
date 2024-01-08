@@ -94,4 +94,4 @@ services:
             - order
             - payment
             - shipment
-        command: -redis redis:6379 -nats nats:4222 -useCase 4
+        command: -redis redis:6379 -useCase 4
