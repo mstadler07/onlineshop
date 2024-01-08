@@ -75,7 +75,7 @@ func newItemsToStock(inventory *inventory) {
 func main() {
 	time.Sleep(5 * time.Second)
 	flagHost := flag.String("host", "127.0.0.1", "address of supplier service")
-	flagPort := flag.String("port", "50051", "port of supplier service")
+	flagPort := flag.String("port", "50052", "port of supplier service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()

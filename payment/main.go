@@ -108,7 +108,7 @@ func (inv *invoices) OrderShipped(ctx context.Context, request *api.OrderShipped
 func main() {
 	time.Sleep(5 * time.Second)
 	flagHost := flag.String("host", "127.0.0.1", "address of payment service")
-	flagPort := flag.String("port", "50058", "port of payment service")
+	flagPort := flag.String("port", "50054", "port of payment service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagNATS := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
