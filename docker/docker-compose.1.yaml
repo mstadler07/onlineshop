@@ -20,7 +20,7 @@ services:
             context: ../.
         depends_on:
             - redis
-        command: -redis redis:6379 -nats nats:4222 -host customer -port 50050
+        command: -redis redis:6379 -nats nats:4222 -host customer -port 50056
 
     stock:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/stock
@@ -30,7 +30,7 @@ services:
         depends_on:
             - redis
             - nats
-        command: -redis redis:6379 -nats nats:4222 -host stock -port 50051
+        command: -redis redis:6379 -nats nats:4222 -host stock -port 50059
     
     supplier:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/supplier
@@ -40,7 +40,7 @@ services:
         depends_on:
             - redis
             - nats
-        command: -redis redis:6379 -nats nats:4222 -host supplier -port 50052
+        command: -redis redis:6379 -nats nats:4222 -host supplier -port 50051
     
     shipment:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/shipment
@@ -53,7 +53,7 @@ services:
             - payment
             - stock
             - order
-        command: -redis redis:6379 -nats nats:4222 -host shipment -port 50053
+        command: -redis redis:6379 -nats nats:4222 -host shipment -port 50060
     
     payment:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/payment
@@ -65,7 +65,7 @@ services:
             - nats
             - stock
             - customer
-        command: -redis redis:6379 -nats nats:4222 -host payment -port 50054
+        command: -redis redis:6379 -nats nats:4222 -host payment -port 50058
 
     order:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/order
@@ -78,7 +78,7 @@ services:
             - customer
             - stock
             - payment
-        command: -redis redis:6379 -nats nats:4222 -host order -port 50055
+        command: -redis redis:6379 -nats nats:4222 -host order -port 50057
 
     client:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/client/client
