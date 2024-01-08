@@ -20,7 +20,7 @@ services:
             context: ../.
         depends_on:
             - redis
-        command: -redis redis:6379 -host customer -port 50050
+        command: -redis redis:6379 -nats nats:4222 -host customer -port 50050
 
     stock:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/stock
