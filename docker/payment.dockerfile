@@ -1,8 +1,8 @@
 FROM gitlab.lrz.de:5005/hm/dockerhub/golang:alpine as builder
 WORKDIR /code
 COPY . .
-RUN go build -o /exec-paymentService ./paymentService/main.go
+RUN go build -o /exec-payment ./payment/main.go
 
 FROM alpine:latest
-COPY --from=builder /exec-paymentService /paymentService
-ENTRYPOINT [ "/paymentService" ]
+COPY --from=builder /exec-payment /payment
+ENTRYPOINT [ "/payment" ]
