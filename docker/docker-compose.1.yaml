@@ -53,7 +53,7 @@ services:
             - payment
             - stock
             - order
-        command: -redis redis:6379 -nats nats:4222 -host shipment -port 50060
+        command: -redis redis:6379 -nats nats:4222 -host shipment -port 50068
     
     payment:
         image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/payment
