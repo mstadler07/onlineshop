@@ -52,6 +52,7 @@ func contains(slice []int32, value int32) bool {
 }
 
 func main() {
+	time.Sleep(5 * time.Second)
 	flagHost := flag.String("host", "127.0.0.1", "address of customer service")
 	flagPort := flag.String("port", "50056", "port of customer service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")

@@ -236,6 +236,7 @@ func getCID(customerId int32) int32 {
 }
 
 func main() {
+	time.Sleep(5 * time.Second)
 	flagHost := flag.String("host", "127.0.0.1", "address of order service")
 	flagPort := flag.String("port", "50057", "port of order service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")

@@ -274,6 +274,7 @@ func (stock *stock) CancelReservation(ctx context.Context, request *api.CancelAR
 }
 
 func main() {
+	time.Sleep(5 * time.Second)
 	flagHost := flag.String("host", "127.0.0.1", "address of stock service")
 	flagPort := flag.String("port", "50059", "port of stock service")
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")

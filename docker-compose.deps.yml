@@ -53,3 +53,11 @@ services:
             dockerfile: ./docker/supplier.dockerfile
         ports:
             - 50051:50051
+
+    
+    client: 
+        build:
+            context: .
+            dockerfile: ./docker/client.dockerfile
+        ports:
+            - 50052:50052
