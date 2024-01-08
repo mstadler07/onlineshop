@@ -18,6 +18,7 @@ func main() {
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagUseCase := flag.Int("useCase", 1, "use case that should be run")
 	flag.Parse()
+	time.Sleep(3 * time.Second)
 
 	redisDb := redis.NewClient(&redis.Options{
 		Addr:     *flagRedis,
