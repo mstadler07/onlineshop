@@ -1,0 +1,97 @@
+version: '3'
+services:
+    #-------------------#
+    #    Dependencies   #
+    #-------------------#
+    nats:
+        image: gitlab.lrz.de:5005/hm/dockerhub/nats
+    redis:
+        image: gitlab.lrz.de:5005/hm/dockerhub/redis:alpine
+        environment:
+            - ALLOW_EMPTY_PASSWORD=yes
+    
+    #-------------------#
+    #     Services      #
+    #-------------------#
+    customer:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/customer
+        build: 
+            dockerfile: docker/Dockerfile.customer
+            context: ../.
+        depends_on:
+            - redis
+        command: -redis redis:6379 -host customer -port 50050
+
+    stock:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/client
+        build: 
+            dockerfile: docker/Dockerfile.stock
+            context: ../.
+        depends_on:
+            - redis
+            - nats
+        command: -redis redis:6379 -nats nats:4222 -host stock -port 50051
+    
+    supplier:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/supplier
+        build: 
+            dockerfile: docker/Dockerfile.supplier
+            context: ../.
+        depends_on:
+            - redis
+            - nats
+        command: -redis redis:6379 -nats nats:4222 -host supplier -port 50052
+    
+    shipment:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/shipment
+        build: 
+            dockerfile: docker/Dockerfile.shipment
+            context: ../.
+        depends_on:
+            - redis
+            - nats
+            - payment
+            - stock
+            - order
+        command: -redis redis:6379 -nats nats:4222 -host shipment -port 50053
+    
+    payment:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/payment
+        build: 
+            dockerfile: docker/Dockerfile.payment
+            context: ../.
+        depends_on:
+            - redis
+            - nats
+            - stock
+            - customer
+        command: -redis redis:6379 -nats nats:4222 -host payment -port 50054
+
+    order:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/service/order
+        build:
+            dockerfile: docker/Dockerfile
+            context: ../.
+        depends_on:
+            - redis
+            - nats
+            - customer
+            - stock
+            - payment
+        command: -redis redis:6379 -nats nats:4222 -host order -port 50055
+
+    client:
+        image: gitlab.lrz.de:5005/vss/semester/ob-23ws/blatt-2/blatt2-grp23/client/client
+        build:
+            dockerfile: docker/Dockerfile.client
+            context: ../.
+        depends_on:
+            - nats
+            - redis
+            - customer
+            - stock
+            - supplier
+            - order
+            - payment
+            - shipment
+        command: -redis redis:6379 -nats nats:4222 -useCase 5
