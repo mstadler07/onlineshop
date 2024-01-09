@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-redis/redis/v8"
+	"github.com/nats-io/nats.go"
 
 	"vss/semester/ob-23ws/blatt-2/blatt2-grp23.git/api"
 
@@ -14,13 +15,24 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+var(
+	ErrorLogger *log.Logger
+)
+
 func main() {
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagUseCase := flag.Int("useCase", 1, "use case that should be run")
+	flagNats := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
 
 	time.Sleep(3 * time.Second)
 
+
+	nc, err := nats.Connect(*flagNats)
+	if err != nil {
+		ErrorLogger.Fatal(err)
+	}
+	defer nc.Close()
 	redisDb := redis.NewClient(&redis.Options{
 		Addr:     *flagRedis,
 		Password: "",
