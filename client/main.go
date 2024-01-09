@@ -15,9 +15,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-var(
-	ErrorLogger *log.Logger
-)
+var ErrorLogger *log.Logger
+
 
 func main() {
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
@@ -37,6 +36,8 @@ func main() {
 			Addr:     *flagRedis,
 			Password: "",
 		})
+
+		time.Sleep(5* time.Second)
 		//NEUE ARTIKEL
 		//ARTIKEL 1 MENGE 4
 		//Adresse des gRPC-Dienstes
