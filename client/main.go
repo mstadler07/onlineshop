@@ -25,21 +25,18 @@ func main() {
 	flagNats := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
 	flag.Parse()
 
-	time.Sleep(3 * time.Second)
-
-
-	nc, err := nats.Connect(*flagNats)
-	if err != nil {
-		ErrorLogger.Fatal(err)
-	}
-	defer nc.Close()
-	redisDb := redis.NewClient(&redis.Options{
-		Addr:     *flagRedis,
-		Password: "",
-	})
-
 	switch *flagUseCase {
 	case 1:
+
+		nc, err := nats.Connect(*flagNats)
+		if err != nil {
+			ErrorLogger.Fatal(err)
+		}
+		defer nc.Close()
+		redisDb := redis.NewClient(&redis.Options{
+			Addr:     *flagRedis,
+			Password: "",
+		})
 		//NEUE ARTIKEL
 		//ARTIKEL 1 MENGE 4
 		//Adresse des gRPC-Dienstes
