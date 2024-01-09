@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"log"
+	"os"
 	"time"
 
 	"github.com/go-redis/redis/v8"
@@ -21,6 +22,8 @@ var (
 	)
 
 func main() {
+	InfoLogger = log.New(os.Stdout, "[INFO]", log.Ltime)
+	ErrorLogger = log.New(os.Stdout, "[ERROR]", log.Ltime|log.Lshortfile)
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
 	flagUseCase := flag.Int("useCase", 1, "use case that should be run")
 	flagNats := flag.String("nats", "127.0.0.1:4222", "address and port of NATS server")
