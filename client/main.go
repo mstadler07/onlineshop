@@ -42,12 +42,12 @@ func main() {
 		//Adresse des gRPC-Dienstes
 		serviceAddressSupplier, err := redisDb.Get(context.TODO(), "service:supplier").Result()
 		if err != nil {
-			log.Fatalf("error while trying to get the result %v", err)
+			ErrorLogger.Fatalf("error while trying to get the result %v", err)
 		}
 		//Baut Verbindung zu einem gRPC-Dienst her
 		clientConnSupplier, err := grpc.Dial(serviceAddressSupplier, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 		if err != nil {
-			log.Fatalf("did not connect: %v", err)
+			ErrorLogger.Fatalf("did not connect: %v", err)
 		}
 		defer clientConnSupplier.Close()
 
@@ -61,9 +61,9 @@ func main() {
 			NewItems: newItems,
 		})
 		if err != nil {
-			log.Fatalf("could not place NewItems with SupplierService: %v", err)
+			ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 		}
-		log.Printf("New Items ArtNr: %d amount %d", 1, 4)
+		ErrorLogger.Fatalf("New Items ArtNr: %d amount %d", 1, 4)
 
 		time.Sleep(2 * time.Second)
 		delete(newItems, 1)
@@ -81,12 +81,12 @@ func main() {
 			//Adresse des gRPC-Dienstes
 			serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
 			if err != nil {
-				log.Fatalf("error while trying to get the result %v", err)
+				ErrorLogger.Fatalf("error while trying to get the result %v", err)
 			}
 			//Baut Verbindung zu einem gRPC-Dienst her
 			clientConn, err := grpc.Dial(serviceAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 			if err != nil {
-				log.Fatalf("did not connect: %v", err)
+				ErrorLogger.Fatalf("did not connect: %v", err)
 			}
 			defer clientConn.Close()
 
@@ -112,9 +112,9 @@ func main() {
 				ArticlesOrders: einkaufszettel,
 			})
 			if err != nil {
-				log.Fatalf("could not place NewOrder with OrderService: %v", err)
+				ErrorLogger.Fatalf("could not place NewOrder with OrderService: %v", err)
 			}
-			log.Printf("Order %d aufgegeben", i+1)
+			ErrorLogger.Fatalf("Order %d aufgegeben", i+1)
 
 			time.Sleep(2 * time.Second)
 		}
@@ -124,12 +124,12 @@ func main() {
 		//DAMIT ORDER 3 GESCHICKT WERDEN KANN
 		serviceAddressSupplier, err = redisDb.Get(context.TODO(), "service:supplier").Result()
 		if err != nil {
-			log.Fatalf("error while trying to get the result %v", err)
+			ErrorLogger.Fatalf("error while trying to get the result %v", err)
 		}
 		//Baut Verbindung zu einem gRPC-Dienst her
 		clientConnSupplier, err = grpc.Dial(serviceAddressSupplier, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 		if err != nil {
-			log.Fatalf("did not connect: %v", err)
+			ErrorLogger.Fatalf("did not connect: %v", err)
 		}
 		defer clientConnSupplier.Close()
 
@@ -143,7 +143,7 @@ func main() {
 			NewItems: newItems,
 		})
 		if err != nil {
-			log.Fatalf("could not place NewItems with SupplierService: %v", err)
+			ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 		}
 		log.Printf("New Items ArtNr: %d amount %d", 0, 1)
 		newItems[2] = 3
@@ -151,7 +151,7 @@ func main() {
 			NewItems: newItems,
 		})
 		if err != nil {
-			log.Fatalf("could not place NewItems with SupplierService: %v", err)
+			ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 		}
 		log.Printf("New Items ArtNr: %d amount %d", 2, 3)
 
@@ -162,7 +162,7 @@ func main() {
 		// Pay Invoice that exists
 		_, errPay := newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 2})
 		if errPay != nil {
-			log.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
+			ErrorLogger.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 		}
 		log.Printf("Order 2 asking for paying")
 		time.Sleep(2 * time.Second)
@@ -175,7 +175,7 @@ func main() {
 		// Pay Invoice that exists
 		_, errPay = newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 3})
 		if errPay != nil {
-			log.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
+			ErrorLogger.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 		}
 		log.Printf("Order 3 asking for paying")
 		time.Sleep(2 * time.Second)
@@ -187,12 +187,12 @@ func main() {
 		//Adresse des gRPC-Dienstes
 		serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
 		if err != nil {
-			log.Fatalf("error while trying to get the result %v", err)
+			ErrorLogger.Fatalf("error while trying to get the result %v", err)
 		}
 		//Baut Verbindung zu einem gRPC-Dienst her
 		clientConn, err := grpc.Dial(serviceAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 		if err != nil {
-			log.Fatalf("did not connect: %v", err)
+			ErrorLogger.Fatalf("did not connect: %v", err)
 		}
 		defer clientConn.Close()
 
@@ -205,7 +205,7 @@ func main() {
 			OrderNr: int32(orderNr),
 		})
 		if err != nil {
-			log.Fatalf("could not place CancelOrder with OrderService: %v", err)
+			ErrorLogger.Fatalf("could not place CancelOrder with OrderService: %v", err)
 		}
 		log.Printf("Order %d gecancelt", orderNr)
 
@@ -214,12 +214,12 @@ func main() {
 		//PAY REFUND
 		shipmentAddr, err := redisDb.Get(context.TODO(), "service:shipment").Result()
 		if err != nil {
-			log.Fatalf("error while trying to get the result %v", err)
+			ErrorLogger.Fatalf("error while trying to get the result %v", err)
 		}
 		//Baut Verbindung zu einem gRPC-Dienst her
 		shipmentConn, err := grpc.Dial(shipmentAddr, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 		if err != nil {
-			log.Fatalf("did not connect: %v", err)
+			ErrorLogger.Fatalf("did not connect: %v", err)
 		}
 		defer clientConn.Close()
 
@@ -234,7 +234,7 @@ func main() {
 			CustomerID: int32(customerId),
 		})
 		if err != nil {
-			log.Fatalf("could not place PayRefund with Shipment: %v", err)
+			ErrorLogger.Fatalf("could not place PayRefund with Shipment: %v", err)
 		}
 		log.Printf("Order %d pay refund", orderNr)
 		time.Sleep(2 * time.Second)
@@ -244,7 +244,7 @@ func main() {
 			CustomerID: int32(customerId),
 		})
 		if err != nil {
-			log.Fatalf("could not place PayRefund with Shipment: %v", err)
+			ErrorLogger.Fatalf("could not place PayRefund with Shipment: %v", err)
 		}
 		log.Printf("Order %d pay refund", orderNr)
 		time.Sleep(2 * time.Second)
@@ -255,12 +255,12 @@ func main() {
 func ConnectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
 	paymentAddress, err := redisDb.Get(context.TODO(), "service:payment").Result()
 	if err != nil {
-		log.Fatalf("error while trying to get the result %v", err)
+		ErrorLogger.Fatalf("error while trying to get the result %v", err)
 	}
 
 	paymentConn, err := grpc.Dial(paymentAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
 	if err != nil {
-		log.Fatalf("did not connect: %v", err)
+		ErrorLogger.Fatalf("did not connect: %v", err)
 	}
 
 	newPaymentService := api.NewPaymentServiceClient(paymentConn)
@@ -273,7 +273,7 @@ func ConnectionPayment(redisDb *redis.Client) (api.PaymentServiceClient, context
 func ConnectionShipment(redisDb *redis.Client) (api.ShipmentServiceClient, context.Context, context.CancelFunc, *grpc.ClientConn) {
 	shipmentAddr, err := redisDb.Get(context.TODO(), "service:shipment").Result()
 	if err != nil {
-		log.Fatalf("error while trying to get the result %v", err)
+		ErrorLogger.Fatalf("error while trying to get the result %v", err)
 	}
 
 	shipmentConnection, err := grpc.Dial(
@@ -281,7 +281,7 @@ func ConnectionShipment(redisDb *redis.Client) (api.ShipmentServiceClient, conte
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithBlock())
 	if err != nil {
-		log.Fatalf("did not connect: %v", err)
+		ErrorLogger.Fatalf("did not connect: %v", err)
 	}
 
 	newShipmentService := api.NewShipmentServiceClient(shipmentConnection)
