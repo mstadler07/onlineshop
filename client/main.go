@@ -15,8 +15,10 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-var ErrorLogger *log.Logger
-
+var (
+	 ErrorLogger *log.Logger
+	 InfoLogger  *log.Logger
+	)
 
 func main() {
 	flagRedis := flag.String("redis", "127.0.0.1:6379", "address and port of Redis server")
@@ -64,7 +66,7 @@ func main() {
 		if err != nil {
 			ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 		}
-		ErrorLogger.Fatalf("New Items ArtNr: %d amount %d", 1, 4)
+		InfoLogger.Printf("New Items ArtNr: %d amount %d", 1, 4)
 
 		time.Sleep(2 * time.Second)
 		delete(newItems, 1)
@@ -115,7 +117,7 @@ func main() {
 			if err != nil {
 				ErrorLogger.Fatalf("could not place NewOrder with OrderService: %v", err)
 			}
-			ErrorLogger.Fatalf("Order %d aufgegeben", i+1)
+			InfoLogger.Printf("Order %d aufgegeben", i+1)
 
 			time.Sleep(2 * time.Second)
 		}
@@ -146,7 +148,7 @@ func main() {
 		if err != nil {
 			ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 		}
-		log.Printf("New Items ArtNr: %d amount %d", 0, 1)
+		InfoLogger.Printf("New Items ArtNr: %d amount %d", 0, 1)
 		newItems[2] = 3
 		_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
 			NewItems: newItems,
@@ -154,7 +156,7 @@ func main() {
 		if err != nil {
 			ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 		}
-		log.Printf("New Items ArtNr: %d amount %d", 2, 3)
+		InfoLogger.Printf("New Items ArtNr: %d amount %d", 2, 3)
 
 		//RECHNUNG 2 BEZAHLEN AN PAYMENT SCHICKEN
 		//RECHNUNG 3 BEZHALEN AN PAYMENT SCHICKEN
@@ -165,7 +167,7 @@ func main() {
 		if errPay != nil {
 			ErrorLogger.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 		}
-		log.Printf("Order 2 asking for paying")
+		InfoLogger.Printf("Order 2 asking for paying")
 		time.Sleep(2 * time.Second)
 
 		defer cancel()
@@ -178,7 +180,7 @@ func main() {
 		if errPay != nil {
 			ErrorLogger.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
 		}
-		log.Printf("Order 3 asking for paying")
+		InfoLogger.Printf("Order 3 asking for paying")
 		time.Sleep(2 * time.Second)
 
 		defer cancel()
@@ -208,7 +210,7 @@ func main() {
 		if err != nil {
 			ErrorLogger.Fatalf("could not place CancelOrder with OrderService: %v", err)
 		}
-		log.Printf("Order %d gecancelt", orderNr)
+		InfoLogger.Printf("Order %d gecancelt", orderNr)
 
 		time.Sleep(2 * time.Second)
 
@@ -237,7 +239,7 @@ func main() {
 		if err != nil {
 			ErrorLogger.Fatalf("could not place PayRefund with Shipment: %v", err)
 		}
-		log.Printf("Order %d pay refund", orderNr)
+		InfoLogger.Printf("Order %d pay refund", orderNr)
 		time.Sleep(2 * time.Second)
 		artNr = 1
 		_, err = newShipmentService.RetoureReplacement(ctxSh, &api.RetoureReplacementRequest{
@@ -247,7 +249,7 @@ func main() {
 		if err != nil {
 			ErrorLogger.Fatalf("could not place PayRefund with Shipment: %v", err)
 		}
-		log.Printf("Order %d pay refund", orderNr)
+		InfoLogger.Printf("Order %d pay refund", orderNr)
 		time.Sleep(2 * time.Second)
 
 	}
