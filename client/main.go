@@ -121,9 +121,9 @@ func main() {
 		}
 	case 2:
 		{
-			nc, err := nats.Connect(*flagNats)
-			if err != nil {
-				ErrorLogger.Fatal(err)
+			nc, err1 := nats.Connect(*flagNats)
+			if err1 != nil {
+				ErrorLogger.Fatal(err1)
 			}
 			defer nc.Close()
 			redisDb := redis.NewClient(&redis.Options{
@@ -132,6 +132,7 @@ func main() {
 			})
 
 			time.Sleep(5 * time.Second)
+
 			serviceAddressSupplier, err := redisDb.Get(context.TODO(), "service:supplier").Result()
 			if err != nil {
 				ErrorLogger.Fatalf("error while trying to get the result %v", err)
@@ -152,6 +153,9 @@ func main() {
 			_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
 				NewItems: newItems,
 			})
+			if err != nil {
+				ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
+			}
 			//Adresse des gRPC-Dienstes
 			serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
 			if err != nil {
@@ -187,11 +191,6 @@ func main() {
 			//ARTIKEL 0 WIRD MIT MENGE 1 AUFGEFÜLLT
 			//ARTIKEL 2 WIRD MIT MENGE 3 AUFGEFÜLLT
 			//DAMIT ORDER 3 GESCHICKT WERDEN KANN
-
-			newSupplierService = api.NewSupplierServiceClient(clientConnSupplier)
-
-			ctxSup, cancel = context.WithTimeout(context.Background(), 13*time.Second)
-			defer cancel()
 			newItems = make(map[int32]int32)
 			newItems[0] = 1
 			_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
