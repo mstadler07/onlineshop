@@ -330,7 +330,6 @@ func main() {
 			time.Sleep(2 * time.Second)
 			delete(newItems, 1)
 
-
 			//Adresse des gRPC-Dienstes
 			serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
 			if err != nil {
@@ -441,40 +440,38 @@ func main() {
 			})
 
 			time.Sleep(5 * time.Second)
-				//Adresse des gRPC-Dienstes
-				serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
-				if err != nil {
-					ErrorLogger.Fatalf("error while trying to get the result %v", err)
-				}
-				//Baut Verbindung zu einem gRPC-Dienst her
-				clientConn, err := grpc.Dial(serviceAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
-				if err != nil {
-					ErrorLogger.Fatalf("did not connect: %v", err)
-				}
-				defer clientConn.Close()
+			//Adresse des gRPC-Dienstes
+			serviceAddress, err := redisDb.Get(context.TODO(), "service:order").Result()
+			if err != nil {
+				ErrorLogger.Fatalf("error while trying to get the result %v", err)
+			}
+			//Baut Verbindung zu einem gRPC-Dienst her
+			clientConn, err := grpc.Dial(serviceAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithBlock())
+			if err != nil {
+				ErrorLogger.Fatalf("did not connect: %v", err)
+			}
+			defer clientConn.Close()
 
-				newOrderService := api.NewOrderServiceClient(clientConn)
+			newOrderService := api.NewOrderServiceClient(clientConn)
 
-				ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
-				defer cancel()
+			ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
+			defer cancel()
 
-				einkaufszettel := make(map[int32]int32)
-					einkaufszettel[0] = 1
-					einkaufszettel[1] = 2
-					einkaufszettel[2] = 3
-				}
+			einkaufszettel := make(map[int32]int32)
+			einkaufszettel[0] = 1
+			einkaufszettel[1] = 2
+			einkaufszettel[2] = 3
 
-				_, err = newOrderService.NewOrder(ctx, &api.NewOrderRequest{
-					CustomerID:     int32(3),
-					ArticlesOrders: einkaufszettel,
-				})
-				if err != nil {
-					ErrorLogger.Fatalf("could not place NewOrder with OrderService: %v", err)
-				}
-				InfoLogger.Printf("Order aufgegeben")
+			_, err = newOrderService.NewOrder(ctx, &api.NewOrderRequest{
+				CustomerID:     int32(3),
+				ArticlesOrders: einkaufszettel,
+			})
+			if err != nil {
+				ErrorLogger.Fatalf("could not place NewOrder with OrderService: %v", err)
+			}
+			InfoLogger.Printf("Order aufgegeben")
 
-				time.Sleep(2 * time.Second)
-
+			time.Sleep(2 * time.Second)
 
 			//ARTIKEL 0 WIRD MIT MENGE 1 AUFGEFÜLLT
 			//ARTIKEL 2 WIRD MIT MENGE 3 AUFGEFÜLLT
@@ -536,9 +533,8 @@ func main() {
 			if err != nil {
 				ErrorLogger.Fatalf("could not place PayRefund with Shipment: %v", err)
 			}
-			InfoLogger.Printf("Order %d pay refund", orderNr)
+			InfoLogger.Printf("Order %d pay refund", 3)
 			time.Sleep(2 * time.Second)
-			artNr = 1
 		}
 	}
 }
