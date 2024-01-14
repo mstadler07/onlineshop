@@ -209,7 +209,7 @@ func main() {
 			ctxSup, cancel = context.WithTimeout(context.Background(), 13*time.Second)
 			defer cancel()
 			newItems = make(map[int32]int32)
-			newItems[0] = 1
+			newItems[1] = 2
 			_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
 				NewItems: newItems,
 			})
