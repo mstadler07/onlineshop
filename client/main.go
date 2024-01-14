@@ -389,7 +389,7 @@ func main() {
 				ErrorLogger.Fatalf("could not place NewItems with SupplierService: %v", err)
 			}
 			InfoLogger.Printf("Artikel 0 wird mit Menge 1 aufgefüllt")
-			newItems[2] = 3
+			newItems[2] = 4
 			_, err = newSupplierService.NewItems(ctxSup, &api.NewItemsToSupplier{
 				NewItems: newItems,
 			})
@@ -398,7 +398,20 @@ func main() {
 			}
 			InfoLogger.Printf("Artikel 2 wird mit Menge 3 aufgefüllt")
 
-			//PAY REFUND
+			newPaymentService, ctx, cancel, paymentConn := ConnectionPayment(redisDb)
+
+			// Pay Invoice that exists
+			_, errPay := newPaymentService.PayInvoice(ctx, &api.PayInvoiceRequest{InvNr: 1})
+			if errPay != nil {
+				ErrorLogger.Fatalf("could not reach PaymentService.PayInvoice: %v", err)
+			}
+			InfoLogger.Printf("Order 1 wird bezahlt")
+			time.Sleep(2 * time.Second)
+
+			defer cancel()
+			defer paymentConn.Close()
+
+			//GET REFUND
 			shipmentAddr, err := redisDb.Get(context.TODO(), "service:shipment").Result()
 			if err != nil {
 				ErrorLogger.Fatalf("error while trying to get the result %v", err)
